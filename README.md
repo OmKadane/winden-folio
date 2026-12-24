@@ -4,11 +4,17 @@ The interactive portfolio of **Om Kadane**, a full-stack software engineer. It i
 
 **Live site:** <https://winden-christmas.omwhocode.com>
 
+## Demo
+
+[![Watch the Winden Folio demo](assets/scene.jpg)](assets/winden-folio-demo.mp4)
+
+*Click the preview above to watch the demo ([`assets/winden-folio-demo.mp4`](assets/winden-folio-demo.mp4)), showcasing snowball physics, stickers, Winden sticky notes, the clickable cave, and audio controls.*
+
 ## Features
 
 - **Day / Night theme toggle & Winden landmarks** — switch between a bright snowy winter day and a dark foggy Winden forest night (moon button), featuring the twin nuclear cooling towers with rising steam, a clickable Winden Cave entrance (glowing amber in Dark mode), a faint rotating *Sic Mundus* Triquetra, and iconic string-light flickers when the passage shifts
 - **Live snow physics & flying Santa** — falling snowflakes that pile up on cards, can be brushed off with your cursor, and roll into a snowball you can burst, plus an animated Santa & galloping reindeer sleigh gliding across the sky (click Santa for a sleigh-bell shimmer & golden glitter)
-- **Builder cursors & dynamic visitor tag** — Jonas, Claudia, and Tannhaus animate in to draw frames, sketch doodles, and type out every section, while your floating visitor cursor swaps its icon per section (`🎁` Home, `🔦` About, `💻` Work, `✉️` Say hi, `⏳` 2027)
+- **Builder cursors & dynamic visitor tag** — Jonas, Claudia, and Tannhaus animate in to draw frames, sketch doodles, and type out every section, while your floating visitor cursor updates its icon per section (Home, About, Work, Say hi, 2027)
 - **Interactive canvas toolbar** — drag/move, drop frames, type notes, freehand draw, stamp Christmas stickers, or clear the canvas
 - **Pure *Dark*-inspired Web Audio API soundscape** — separate **Music** (evolving minor-key Winden drone with cave wind, sub-bass pulse & distant bell harmonics) and **SFX** (time-portal whoosh, Tannhaus pocket-watch tick on the 2027 tab, cellar-switch theme toggle, analog key clicks, icy snow crunch) toggles saved in `localStorage` with zero external MP3 files
 - **Interactive 2027 tab** — live `DD : HH : MM : SS` New Year 2027 countdown, a wish form (updates your floating cursor name & saves to `localStorage`), personalized greeting card with one-click **Jan 1, 2027 `.ics` calendar reminder** and **downloadable Winden Wish Card PNG**, plus a rising shimmer burst
@@ -49,7 +55,7 @@ Feel free to fork this repo and build your own version:
 index.html   semantic markup & social meta tags
 styles.css   layout, responsive breakpoints & day/night themes
 script.js    animations, snow physics, 2027 tab & Web Audio engine
-assets/      portrait.jpg, scene.jpg, jonas.ico
+assets/      portrait.jpg, scene.jpg, jonas.ico, winden-folio-demo.mp4
 LICENSE      MIT license
 ```
 
