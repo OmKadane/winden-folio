@@ -44,7 +44,7 @@ Feel free to fork this repo and build your own version:
 
 1. **Fork** the repository on GitHub and clone your fork.
 2. **Edit [`index.html`](index.html)** — update your name, bio, timeline, project cards, contact links, and SEO/Open Graph meta tags.
-3. **Replace images in [`assets/`](assets/)** — swap `portrait.jpg`, `scene.jpg`, and `jonas.ico` with your own artwork and favicon.
+3. **Replace images in [`assets/`](assets/)** — swap `portrait.jpg`, `jonas.jpg`, and `jonas.ico` with your own artwork and favicon.
 4. **Tweak colors & themes in [`styles.css`](styles.css)** — customize the CSS variables under `body.xmas` (day mode) and `body.xmas.dark` (night mode).
 5. **Add your own touches in [`script.js`](script.js)** — customize the builder cursor names, countdown target date, stickers, or Web Audio synth notes.
 6. **Deploy** anywhere that hosts static sites (Render, GitHub Pages, Netlify, Cloudflare Pages, Vercel).
@@ -55,7 +55,7 @@ Feel free to fork this repo and build your own version:
 index.html   semantic markup & social meta tags
 styles.css   layout, responsive breakpoints & day/night themes
 script.js    animations, snow physics, 2027 tab & Web Audio engine
-assets/      portrait.jpg, scene.jpg, jonas.ico, winden-folio-demo.gif
+assets/      portrait.jpg, jonas.jpg, jonas.ico, winden-folio-demo.gif
 LICENSE      MIT license
 ```
 
