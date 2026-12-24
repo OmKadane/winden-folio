@@ -6,9 +6,9 @@ The interactive portfolio of **Om Kadane**, a full-stack software engineer. It i
 
 ## Demo
 
-[![Watch the Winden Folio demo](assets/scene.jpg)](assets/winden-folio-demo.mp4)
+![Winden Folio demo](assets/winden-folio-demo.gif)
 
-*Click the preview above to watch the demo ([`assets/winden-folio-demo.mp4`](assets/winden-folio-demo.mp4)), showcasing snowball physics, stickers, Winden sticky notes, the clickable cave, and audio controls.*
+*Showcasing snowball physics, stickers, Winden sticky notes, the clickable cave, and audio controls.*
 
 ## Features
 
@@ -55,7 +55,7 @@ Feel free to fork this repo and build your own version:
 index.html   semantic markup & social meta tags
 styles.css   layout, responsive breakpoints & day/night themes
 script.js    animations, snow physics, 2027 tab & Web Audio engine
-assets/      portrait.jpg, scene.jpg, jonas.ico, winden-folio-demo.mp4
+assets/      portrait.jpg, scene.jpg, jonas.ico, winden-folio-demo.gif
 LICENSE      MIT license
 ```
 
