@@ -1,39 +1,58 @@
 # Winden Folio
 
-The portfolio of **Om Kadane**, a full-stack software engineer. It is a playful, single-page site themed as a Christmas night in Winden, with a bright day mode and a moody dark night mode.
+The interactive portfolio of **Om Kadane**, a full-stack software engineer. It is a single-page site themed as a snowy Christmas in Winden (*Dark*-inspired), complete with a bright winter day mode, moody dark night mode, snow physics, builder cursors, and a pure Web Audio sound engine.
 
 **Live site:** <https://winden-christmas.omwhocode.com>
 
 ## Features
 
-- Day / night theme toggle (moon button)
-- Falling snow that piles up on the cards and rolls into a snowball you can pop
-- Twinkling string lights, a Christmas tree and a foggy pine forest
-- Builder cursors (Jonas, Claudia, Tannhaus) that type and draw each page as you open it
-- Floating toolbar with stickers, a drawing pen, frames and a text tool
-- Pure Web Audio API sound engine with separate **Music** (ambient Winden winter music-box loop) and **SFX** toggles saved in `localStorage`
-- Interactive **2027** tab with a live countdown clock, a wish form (updates your floating cursor name & saves to `localStorage`), personalized greeting card, and golden glitter burst
-- Home, About, Work (six projects), Say hi and 2027 pages
+- **Day / Night theme toggle** — switch between a bright snowy winter day and a dark foggy Winden forest night (moon button)
+- **Live snow physics** — falling snowflakes that pile up on cards, can be brushed off with your cursor, and roll into a snowball you can click to burst
+- **Builder cursors** — Jonas, Claudia, and Tannhaus animate in to draw frames, sketch doodles, and type out every section
+- **Interactive canvas toolbar** — drag/move, drop frames, type notes, freehand draw, stamp Christmas stickers, or clear the canvas
+- **Pure Web Audio API engine** — separate **Music** (ambient winter music-box loop) and **SFX** toggles saved in `localStorage` (zero external MP3 files)
+- **Interactive 2027 tab** — live `DD : HH : MM : SS` New Year 2027 countdown, a wish form (updates your floating cursor name & saves to `localStorage`), personalized greeting card, and golden glitter burst
+- **5 sections** — Home, About, Work (6 projects), Say hi, and 2027
 
 ## Tech stack
 
-Plain HTML, CSS and vanilla JavaScript. There is no build step and no dependencies. Fonts (Caveat, DM Sans) load from Google Fonts.
+Plain **HTML**, **CSS**, and **vanilla JavaScript** — zero frameworks, zero build step, zero dependencies. Fonts (`Caveat`, `DM Sans`) load from Google Fonts.
 
 ## Run locally
 
 ```bash
-git clone <repo-url>
+git clone https://github.com/OmKadane/winden-folio.git
 cd winden-folio
 python3 -m http.server 8000
 ```
 
-Then open <http://localhost:8000>. You can also open `index.html` directly in a browser.
+Then open <http://localhost:8000> (or open `index.html` directly in your browser).
+
+## Make it yours (Fork & Customize)
+
+Feel free to fork this repo and build your own version:
+
+1. **Fork** the repository on GitHub and clone your fork.
+2. **Edit [`index.html`](index.html)** — update your name, bio, timeline, project cards, contact links, and SEO/Open Graph meta tags.
+3. **Replace images in [`assets/`](assets/)** — swap `portrait.jpg`, `scene.jpg`, and `jonas.ico` with your own artwork and favicon.
+4. **Tweak colors & themes in [`styles.css`](styles.css)** — customize the CSS variables under `body.xmas` (day mode) and `body.xmas.dark` (night mode).
+5. **Add your own touches in [`script.js`](script.js)** — customize the builder cursor names, countdown target date, stickers, or Web Audio synth notes.
+6. **Deploy** anywhere that hosts static sites (Render, GitHub Pages, Netlify, Cloudflare Pages, Vercel).
 
 ## Project structure
 
+```text
+index.html   semantic markup & social meta tags
+styles.css   layout, responsive breakpoints & day/night themes
+script.js    animations, snow physics, 2027 tab & Web Audio engine
+assets/      portrait.jpg, scene.jpg, jonas.ico
+LICENSE      MIT license
 ```
-index.html   markup
-styles.css   styles and day/night theme
-script.js    all behaviour
-assets/      portrait.jpg, scene.jpg, jonas.ico (favicon)
-```
+
+## Contributing & Credits
+
+Pull requests with fun new features, visual polish, or accessibility improvements are welcome! If you fork and publish your own portfolio based on **Winden Folio**, a link back to [OmKadane/winden-folio](https://github.com/OmKadane/winden-folio) is appreciated.
+
+## License
+
+Released under the [MIT License](LICENSE).
