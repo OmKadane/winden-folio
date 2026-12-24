@@ -18,8 +18,8 @@
     <meta name="theme-color" content="#071014" media="(prefers-color-scheme: dark)">
 
     <!-- Icons -->
-    <link rel="icon" href="assets/jonas.ico">
-    <link rel="apple-touch-icon" href="assets/portrait.jpg">
+    <link rel="icon" href="/assets/jonas.ico">
+    <link rel="apple-touch-icon" href="/assets/portrait.jpg">
 
     <!-- Open Graph (Facebook, LinkedIn, WhatsApp, Slack, Discord) -->
     <meta property="og:type" content="website">
@@ -39,16 +39,16 @@
 
     <!-- Fonts and styles -->
     <link href="https://fonts.googleapis.com/css2?family=Caveat:wght@600&family=DM+Sans:wght@400;500;700&display=swap" rel="stylesheet">
-    <link rel="stylesheet" href="styles.css">
+    <link rel="stylesheet" href="/styles.css">
 </head>
 
 <body class="xmas" data-view="home">
 <nav>
-        <a href="#home">Home</a>
-        <a href="#about">About</a>
-        <a href="#work">Work</a>
-        <a href="#hi">Say hi</a>
-        <a href="#ny2027">2027</a>
+        <a href="/" data-view="home">Home</a>
+        <a href="/about" data-view="about">About</a>
+        <a href="/work" data-view="work">Work</a>
+        <a href="/hi" data-view="hi">Say hi</a>
+        <a href="/2027" data-view="ny2027">2027</a>
     </nav>
 <div id="crew" role="group" aria-label="Who is here"><button type="button" class="crew-om" aria-label="Om: Hey, that’s me!">O<span aria-hidden="true">Hey, that’s me!</span></button><button type="button" class="crew-jonas" aria-label="Jonas: What year is it?">J<span aria-hidden="true">What year is it?</span></button><button type="button" class="crew-martha" aria-label="Martha: Which world?">M<span aria-hidden="true">Which world?</span></button><button type="button" class="crew-tannhaus" aria-label="Tannhaus: Tick, tock.">T<span aria-hidden="true">Tick, tock.</span></button></div>
 <div id="xmas" aria-hidden="true">
@@ -187,9 +187,9 @@
                 
             </div>
             <div class="pills">
-                <a class="pill" href="#about">About</a>
-                <a class="pill" href="#work">Work</a>
-                <a class="pill" href="#hi">Say hi</a>
+                <a class="pill" href="/about" data-view="about">About</a>
+                <a class="pill" href="/work" data-view="work">Work</a>
+                <a class="pill" href="/hi" data-view="hi">Say hi</a>
             </div>
         </section>
 <section id="about">
@@ -287,6 +287,20 @@
                 </div>
             </div>
         </section>
+        <section id="notfound">
+            <div class="nf">
+                <div class="frame tint-lilac" id="nf-card">
+                    <span class="label">404</span>
+                    <h1>Wrong timeline.</h1>
+                    <p class="offer">The question isn’t where this page is, but when.</p>
+                    <p>That path doesn’t exist in Winden. Step back through the passage to return home.</p>
+                    <div class="nf-actions">
+                        <a class="pill" href="/" data-view="home">Return to Home</a>
+                        <a class="pill" href="/2027" data-view="ny2027">Visit 2027</a>
+                    </div>
+                </div>
+            </div>
+        </section>
     </main>
 <canvas id="pile" aria-hidden="true"></canvas>
 <svg id="draw" aria-hidden="true"></svg>
@@ -345,7 +359,7 @@
     </div>
     <div class="cur" id="visitor"></div>
     
-    <script src="script.js" defer></script>
+    <script src="/script.js" defer></script>
 </body>
 
 </html>

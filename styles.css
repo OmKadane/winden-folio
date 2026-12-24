@@ -152,7 +152,7 @@ section {
 
 .me {
     border-radius: 50%;
-    background: url("assets/portrait.jpg") center 22%/cover;
+    background: url("/assets/portrait.jpg") center 22%/cover;
     border: 8px solid var(--yellow);
     box-shadow: 0 10px 30px #0002;
     aspect-ratio: 1
@@ -229,7 +229,7 @@ section.show {
     width: 100%;
     aspect-ratio: 1;
     border-radius: 36px;
-    background: url("assets/scene.jpg") center/cover;
+    background: url("/assets/scene.jpg") center/cover;
     border: 8px solid var(--card);
     box-shadow: 0 12px 34px #0002
 }
@@ -719,6 +719,10 @@ body[data-view="hi"] #visitor span::before {
 
 body[data-view="ny2027"] #visitor span::before {
     content: "⏳ "
+}
+
+body[data-view="notfound"] #visitor span::before {
+    content: "🌀 "
 }
 
 @media(max-width: 1000px) {
@@ -2185,6 +2189,43 @@ body.xmas.dark #wish-form .send {
 .greet-btn:hover {
     scale: 1.05;
     border-color: var(--coral);
+}
+
+/* 404 Wrong Timeline card */
+#nf-card {
+    text-align: center;
+    padding: clamp(28px, 4.5vw, 44px) clamp(22px, 4vw, 40px);
+}
+
+#nf-card h1 {
+    font-size: clamp(32px, 5vw, 48px);
+    margin-bottom: 10px;
+}
+
+#nf-card p {
+    font-size: clamp(16px, 2vw, 19px);
+    margin-bottom: 10px;
+}
+
+.nf-actions {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: center;
+    gap: 12px;
+    margin-top: 22px;
+}
+
+.nf-actions .pill {
+    min-height: 46px;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    padding: 10px 24px;
+    background: var(--yellow);
+}
+
+.nf-actions .pill:nth-child(2) {
+    background: var(--blue);
 }
 
 /* ==========================================================================

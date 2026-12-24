@@ -64,7 +64,8 @@ let view = 'home';
                 home: [660],
                 work: [960],
                 hi: [620],
-                ny2027: [880]
+                ny2027: [880],
+                notfound: [620]
             })[view] || [560, 680, 800, 900, 1000, 1100, 1200, 1300]) {
                 s.style.width = w + 'px';
                 s.style.height = '';
@@ -305,7 +306,7 @@ const arrow = c => `<svg viewBox="0 0 22 22"><path d="M3 3l16 7-7 2-3 7z" fill="
         const nap = (ms, r) => new Promise((ok, no) => setTimeout(() => r == run ? ok() : no('stop'), ms));
         const kids = (root, q) => [...root.querySelectorAll(q)]
             , TEXT = 'h1,h2,h3,p,li,label,.t'
-            , PARTS = '.frame,.me,.full,.cap,button,.mail a,.smile,.doodle,.banner,.pills a,.unit';
+            , PARTS = '.frame,.me,.full,.cap,button,.mail a,.smile,.doodle,.banner,.pills a,.nf-actions a,.unit';
         const see = (e, on) => e.style.visibility = on ? 'visible' : 'hidden';
 
         // Text is split into a shown half and a hidden half, so nothing jumps while it is typed
@@ -592,6 +593,15 @@ async hi(s, r) {
                     typeAll(kids(wishCard, TEXT), [claudia], r),
                     placeAll([...kids(clockCard, '.unit'), ...kids(wishCard, 'button')], tannhaus, r)
                 ])
+            },
+            async notfound(s, r) {
+                const f = s.querySelector('.frame');
+                await frame(jonas, f, r);
+                const t = kids(f, TEXT);
+                await Promise.all([
+                    typeAll(t, [jonas, tannhaus], r),
+                    placeAll(kids(f, '.nf-actions a'), claudia, r)
+                ])
             }
         };
 
@@ -694,18 +704,77 @@ async hi(s, r) {
         }
 
         // ==========================================================================
-// Page switching (navigation views)
+// Page switching & Clean Path Router (/, /about, /work, /hi, /2027, 404)
 // ==========================================================================
-let wanted = '';
+const ROUTES = {
+            '/': 'home',
+            '/home': 'home',
+            '/index.html': 'home',
+            '/about': 'about',
+            '/work': 'work',
+            '/hi': 'hi',
+            '/say-hi': 'hi',
+            '/2027': 'ny2027',
+            '/ny2027': 'ny2027'
+        }
+            , VIEW_PATH = {
+                home: '/',
+                about: '/about',
+                work: '/work',
+                hi: '/hi',
+                ny2027: '/2027'
+            }
+            , VIEW_TITLE = {
+                home: 'Winden Christmas · OmWho',
+                about: 'About · Winden Christmas',
+                work: 'Work · Winden Christmas',
+                hi: 'Say hi · Winden Christmas',
+                ny2027: '2027 · Winden Christmas',
+                notfound: '404 · Wrong Timeline · Winden Christmas'
+            };
+
+        function resolveView() {
+            if (location.protocol == 'file:') {
+                const h = location.hash.slice(1).toLowerCase();
+                return h ? (ROUTES['/' + h] || 'notfound') : 'home'
+            }
+            const clean = location.pathname.replace(/\/+$/, '').toLowerCase() || '/';
+            if (clean == '/' && location.hash) {
+                const h = location.hash.slice(1).toLowerCase();
+                if (ROUTES['/' + h])
+                    return ROUTES['/' + h]
+            }
+            return ROUTES[clean] || 'notfound'
+        }
+
+        function navigate(v, push = true) {
+            if (!v)
+                return;
+            if (push && VIEW_PATH[v]) {
+                if (location.protocol == 'file:')
+                    location.hash = v == 'home' ? '' : v;
+                else if (location.pathname != VIEW_PATH[v])
+                    history.pushState({ view: v }, '', VIEW_PATH[v])
+            }
+            if (v != wanted) {
+                sfx.nav();
+                if (v == 'ny2027' || v == 'notfound')
+                    triggerFlicker()
+            }
+            show(v)
+        }
+
+        let wanted = '';
         async function show(v) {
             if (v == wanted)
                 return;
             if (wanted)
                 keepSpeaker();
             wanted = v;
+            document.title = VIEW_TITLE[v] || VIEW_TITLE.home;
             const r = ++run;
             document.querySelectorAll('nav a').forEach(a => {
-                const on = a.hash == '#' + v;
+                const on = a.dataset.view == v;
                 a.classList.toggle('on', on);
                 on ? a.setAttribute('aria-current', 'page') : a.removeAttribute('aria-current')
             }
@@ -736,17 +805,14 @@ let wanted = '';
                     throw e
             }
         }
-        document.querySelectorAll('nav a,.pills a').forEach(a => a.onclick = e => {
+        document.querySelectorAll('nav a,.pills a,.nf-actions a').forEach(a => a.onclick = e => {
+            if (e.metaKey || e.ctrlKey || e.shiftKey || e.altKey || e.button)
+                return;
             e.preventDefault();
-            const target = a.hash.slice(1);
-            if (target != wanted) {
-                sfx.nav();
-                if (target == 'ny2027')
-                    triggerFlicker()
-            }
-            show(target)
+            navigate(a.dataset.view)
         }
         );
+        addEventListener('popstate', () => show(resolveView()));
         let rz;
         addEventListener('resize', () => {
             size();
@@ -1117,8 +1183,8 @@ let wanted = '';
         // ==========================================================================
 // Startup
 // ==========================================================================
-// The website always opens on Home
-        Promise.race([document.fonts.ready, new Promise(f => setTimeout(f, 1200))]).then(() => show('home'));
+// Resolve initial route (/, /about, /work, /hi, /2027, or 404)
+        Promise.race([document.fonts.ready, new Promise(f => setTimeout(f, 1200))]).then(() => show(resolveView()));
 
 // ==========================================================================
 // Audio / SFX Engine (Web Audio API — zero external audio files)

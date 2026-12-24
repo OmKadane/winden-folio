@@ -12,6 +12,7 @@ The interactive portfolio of **Om Kadane**, a full-stack software engineer. It i
 - **Interactive canvas toolbar** — drag/move, drop frames, type notes, freehand draw, stamp Christmas stickers, or clear the canvas
 - **Pure *Dark*-inspired Web Audio API soundscape** — separate **Music** (evolving minor-key Winden drone with cave wind, sub-bass pulse & distant bell harmonics) and **SFX** (time-portal whoosh, Tannhaus pocket-watch tick on the 2027 tab, cellar-switch theme toggle, analog key clicks, icy snow crunch) toggles saved in `localStorage` with zero external MP3 files
 - **Interactive 2027 tab** — live `DD : HH : MM : SS` New Year 2027 countdown, a wish form (updates your floating cursor name & saves to `localStorage`), personalized greeting card with one-click **Jan 1, 2027 `.ics` calendar reminder** and **downloadable Winden Wish Card PNG**, plus a rising shimmer burst
+- **Clean path routing & 404 page** — direct shareable URLs (`/`, `/about`, `/work`, `/hi`, `/2027`) with browser Back/Forward support and a custom *Dark*-themed **404 "Wrong timeline"** page for unknown routes
 - **5 sections** — Home, About, Work (6 projects), Say hi (Email, Website, GitHub, LinkedIn, Twitter), and 2027
 
 ## Tech stack
@@ -26,7 +27,10 @@ cd winden-folio
 python3 -m http.server 8000
 ```
 
-Then open <http://localhost:8000> (or open `index.html` directly in your browser).
+Then open <http://localhost:8000>.
+
+> **Deploying on Render (or any static host):** Add a single rewrite rule so clean routes (`/about`, `/work`, `/hi`, `/2027`) and the custom 404 page work on direct refresh:
+> - **Source:** `/*` · **Destination:** `/index.html` · **Action:** `Rewrite`
 
 ## Make it yours (Fork & Customize)
 
