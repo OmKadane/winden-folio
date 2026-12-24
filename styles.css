@@ -1786,6 +1786,190 @@ body.xmas.dark #santa .nose {
 }
 
 /* ==========================================================================
+   Winden Landmarks Pack: Triquetra, Cooling Towers, Cave Entrance & Flicker
+   ========================================================================== */
+/* 1. Faint rotating Sic Mundus Triquetra (Dark mode only) */
+#triquetra {
+    position: absolute;
+    left: 50%;
+    top: 48%;
+    width: min(560px, 82vmin);
+    height: auto;
+    translate: -50% -50%;
+    fill: none;
+    stroke: #ffc247;
+    stroke-width: 1.3;
+    opacity: 0;
+    pointer-events: none;
+    transition: opacity .8s ease;
+    animation: triquetra-spin 95s linear infinite;
+}
+
+body.xmas.dark #triquetra {
+    opacity: .085;
+}
+
+body.xmas.dark.flicker #triquetra {
+    opacity: .22;
+}
+
+@keyframes triquetra-spin {
+    to { transform: rotate(360deg); }
+}
+
+/* 2. Winden Nuclear Power Plant (twin cooling towers behind pines) */
+#plant {
+    position: absolute;
+    left: clamp(5%, 10vw, 14%);
+    bottom: 20%;
+    width: clamp(210px, 26vw, 340px);
+    height: auto;
+    pointer-events: none;
+    opacity: .88;
+    transition: opacity .5s ease;
+}
+
+#plant .tower { fill: #8ba8b7; }
+#plant .tower-far { fill: #a4becb; }
+#plant .plume {
+    fill: #ffffff77;
+    transform-box: fill-box;
+    transform-origin: center;
+    animation: steam-rise 9s ease-in-out infinite;
+}
+#plant .p2 { animation-delay: -3.2s; }
+#plant .p3 { animation-delay: -1.6s; }
+#plant .p4 { animation-delay: -5.4s; }
+#plant .beacon {
+    fill: #b8323f;
+    opacity: .45;
+    animation: twinkle 1.5s ease-in-out infinite alternate;
+}
+
+body.xmas.dark #plant {
+    opacity: .9;
+}
+body.xmas.dark #plant .tower { fill: #12242b; }
+body.xmas.dark #plant .tower-far { fill: #0c191f; }
+body.xmas.dark #plant .plume { fill: #9fb7c022; }
+body.xmas.dark #plant .beacon {
+    fill: #ff4757;
+    opacity: .95;
+    filter: drop-shadow(0 0 6px #ff4757);
+}
+
+@keyframes steam-rise {
+    0%   { transform: translate(0, 8px) scale(.82); opacity: 0; }
+    25%  { opacity: .85; }
+    100% { transform: translate(18px, -28px) scale(1.38); opacity: 0; }
+}
+
+/* 3. Winden Cave Entrance (lower-right treeline, clear of #audio-dock) */
+#cave {
+    position: absolute;
+    right: clamp(128px, 12vw, 185px);
+    bottom: 16px;
+    width: clamp(128px, 13.5vw, 184px);
+    height: auto;
+    pointer-events: auto;
+    cursor: pointer;
+    filter: drop-shadow(0 8px 18px var(--lift));
+    transition: scale .25s cubic-bezier(.3, 1.8, .5, 1), filter .4s ease;
+}
+
+#cave:hover {
+    scale: 1.04;
+}
+
+#cave .rock-back { fill: #7f9ba8; }
+#cave .rock-front { fill: #5c7886; }
+#cave .cave-snow { fill: #ffffff; opacity: .94; }
+#cave .cave-mouth { fill: #17252c; }
+#cave .cave-rim {
+    fill: none;
+    stroke: #3c5460;
+    stroke-width: 2.5;
+    stroke-linecap: round;
+}
+#cave .portal-glow {
+    opacity: 0;
+    transition: opacity .5s ease;
+}
+
+body.xmas.dark #cave .rock-back { fill: #13252c; }
+body.xmas.dark #cave .rock-front { fill: #0a161b; }
+body.xmas.dark #cave .cave-snow { fill: #9fb7c0; opacity: .85; }
+body.xmas.dark #cave .cave-mouth { fill: #030709; }
+body.xmas.dark #cave .cave-rim { stroke: #243b45; }
+body.xmas.dark #cave .portal-glow {
+    opacity: .85;
+    animation: cave-pulse 4.2s ease-in-out infinite alternate;
+}
+
+body.flicker #cave .portal-glow {
+    opacity: 1 !important;
+}
+
+@keyframes cave-pulse {
+    from { opacity: .45; transform: scale(.94); transform-origin: 108px 112px; }
+    to   { opacity: .95; transform: scale(1.08); transform-origin: 108px 112px; }
+}
+
+/* 4. Iconic Dark "Lights Flicker" when the time passage shifts */
+body.flicker #lights g {
+    animation: passage-flicker .95s steps(1, end) !important;
+}
+
+@keyframes passage-flicker {
+    0%   { opacity: 1; }
+    12%  { opacity: .12; }
+    20%  { opacity: .95; }
+    29%  { opacity: .06; }
+    38%  { opacity: .85; }
+    52%  { opacity: .15; }
+    64%  { opacity: 1; }
+    74%  { opacity: .22; }
+    86%  { opacity: 1; }
+    100% { opacity: 1; }
+}
+
+@media (max-width: 900px) {
+    #plant {
+        left: 4%;
+        bottom: 24%;
+        width: 170px;
+    }
+
+    #cave {
+        right: 12px;
+        bottom: 72px;
+        width: 126px;
+    }
+}
+
+@media (max-width: 600px) {
+    #plant {
+        bottom: 28%;
+        width: 140px;
+        opacity: .65;
+    }
+
+    #cave {
+        display: none;
+    }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    #triquetra {
+        animation: none;
+    }
+    #plant .plume,
+    #cave .portal-glow {
+        animation: none;
+    }
+}
+
+/* ==========================================================================
    6. 2027 Tab: countdown clock, wish form & greeting card
    ========================================================================== */
 .ny {

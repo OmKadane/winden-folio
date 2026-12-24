@@ -152,7 +152,8 @@ let tool = 'move'
         addEventListener('pointercancel', () => line = null);
         $('#dark').onclick = () => {
             const isDark = document.body.classList.toggle('dark');
-            sfx.theme(isDark)
+            sfx.theme(isDark);
+            triggerFlicker()
         };
         $('#clear').onclick = () => {
             things.innerHTML = '';
@@ -738,8 +739,11 @@ let wanted = '';
         document.querySelectorAll('nav a,.pills a').forEach(a => a.onclick = e => {
             e.preventDefault();
             const target = a.hash.slice(1);
-            if (target != wanted)
+            if (target != wanted) {
                 sfx.nav();
+                if (target == 'ny2027')
+                    triggerFlicker()
+            }
             show(target)
         }
         );
@@ -1655,4 +1659,23 @@ $('#santa')?.addEventListener('click', () => {
     const [x, y, s] = centerOf($('#santa'));
     sfx.sleigh();
     goldBurst(x, y, s * 0.6, 6)
+});
+
+// Iconic Dark "lights flicker" when the passage opens (theme toggle, 2027 tab, or clicking the cave)
+let flickerTimer;
+function triggerFlicker() {
+    if (still)
+        return;
+    document.body.classList.remove('flicker');
+    void document.body.offsetWidth; // restart CSS animation cleanly
+    document.body.classList.add('flicker');
+    clearTimeout(flickerTimer);
+    flickerTimer = setTimeout(() => document.body.classList.remove('flicker'), 980)
+}
+
+$('#cave')?.addEventListener('click', () => {
+    const [x, y, s] = centerOf($('#cave'));
+    sfx.nav();
+    triggerFlicker();
+    goldBurst(x, y + 8, s * 0.35, 7)
 });
