@@ -736,7 +736,74 @@ const ROUTES = {
                 hi: 'Say hi · Winden Christmas',
                 ny2027: '2027 · Winden Christmas',
                 notfound: '404 · Wrong Timeline · Winden Christmas'
+            }
+            , BASE_URL = 'https://winden-christmas.omwhocode.com'
+            , VIEW_META = {
+                home: {
+                    desc: 'Portfolio of Om Kadane, a full-stack software engineer building scalable web apps and Generative AI integrations with Python, React and Next.js.',
+                    ogTitle: 'Winden Christmas · OmWho',
+                    ogDesc: 'A snowy Winden-themed portfolio: Python, React, Next.js and Generative AI projects by Om Kadane.',
+                    img: `${BASE_URL}/assets/jonas.jpg`,
+                    alt: "Illustration of two characters in a misty forest, from Om Kadane's portfolio"
+                },
+                about: {
+                    desc: 'About Om Kadane: Software Engineer I at Elescript Technologies, full-stack Python/React/Next.js, DevOps, and AI & computer vision.',
+                    ogTitle: 'About Om Kadane · Winden Christmas',
+                    ogDesc: 'Timeline, core stack, and engineering background of Om Kadane — Python, FastAPI, React, Next.js, Docker, AWS, and AI.',
+                    img: `${BASE_URL}/assets/og-about.jpg`,
+                    alt: "Dark-themed Winden scene representing Om Kadane's timeline and engineering stack"
+                },
+                work: {
+                    desc: 'Selected projects by Om Kadane: Juneshift, Live Interview Plugin, LabLens, ReadGrid, TaskGrid, and 2D Spacifolio.',
+                    ogTitle: 'Work & Projects · Winden Christmas',
+                    ogDesc: 'Explore 6 full-stack and Generative AI projects by Om Kadane, from EdTech SaaS and AI mock interviews to computer vision.',
+                    img: `${BASE_URL}/assets/og-work.jpg`,
+                    alt: "Dark cinematography scene representing Om Kadane's full-stack and AI projects"
+                },
+                hi: {
+                    desc: 'Get in touch with Om Kadane for full-stack software engineering, Generative AI integrations, and web app collaborations.',
+                    ogTitle: 'Say Hi to Om Kadane · Winden Christmas',
+                    ogDesc: 'Open to conversations about full-stack and AI work. Reach out via email, GitHub, LinkedIn, or X.',
+                    img: `${BASE_URL}/assets/og-hi.jpg`,
+                    alt: 'Winden forest scene for getting in touch with Om Kadane'
+                },
+                ny2027: {
+                    desc: 'Live countdown to 1 January 2027 in Winden. Leave a wish in the time capsule, download a Jan 1 calendar reminder, and save your wish card.',
+                    ogTitle: 'Countdown to 2027 · Winden Christmas',
+                    ogDesc: 'Live New Year 2027 countdown, Winden wish time capsule, .ics calendar reminder, and custom downloadable wish card.',
+                    img: `${BASE_URL}/assets/og-2027.jpg`,
+                    alt: 'Dark series clocks and time travel aesthetic for the 2027 countdown'
+                },
+                notfound: {
+                    desc: "That path doesn't exist in Winden. Step back through the passage to return home.",
+                    ogTitle: '404 · Wrong Timeline · Winden Christmas',
+                    ogDesc: "The question isn't where this page is, but when. Step back through the passage to return home.",
+                    img: `${BASE_URL}/assets/og-404.jpg`,
+                    alt: 'Dark series wrong timeline scene for the 404 page'
+                }
             };
+
+        function syncMeta(v) {
+            const m = VIEW_META[v] || VIEW_META.home;
+            const path = VIEW_PATH[v] && VIEW_PATH[v] != '/' ? VIEW_PATH[v] : (v == 'notfound' ? '/404' : '');
+            const url = BASE_URL + path;
+            const set = (sel, val) => {
+                const el = document.querySelector(sel);
+                if (el)
+                    el.setAttribute(el.tagName == 'LINK' ? 'href' : 'content', val)
+            };
+            set('meta[name="description"]', m.desc);
+            set('link[rel="canonical"]', url);
+            set('meta[property="og:title"]', m.ogTitle);
+            set('meta[property="og:description"]', m.ogDesc);
+            set('meta[property="og:url"]', url);
+            set('meta[property="og:image"]', m.img);
+            set('meta[property="og:image:alt"]', m.alt);
+            set('meta[name="twitter:title"]', m.ogTitle);
+            set('meta[name="twitter:description"]', m.ogDesc);
+            set('meta[name="twitter:image"]', m.img);
+            set('meta[name="twitter:image:alt"]', m.alt)
+        }
 
         function resolveView() {
             if (location.protocol == 'file:') {
@@ -777,6 +844,7 @@ const ROUTES = {
                 keepSpeaker();
             wanted = v;
             document.title = VIEW_TITLE[v] || VIEW_TITLE.home;
+            syncMeta(v);
             const r = ++run;
             document.querySelectorAll('nav a').forEach(a => {
                 const on = a.dataset.view == v;
