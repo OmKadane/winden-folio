@@ -17,12 +17,12 @@ const $ = s => document.querySelector(s)
             Cane: `<path d="M17 43V17c0-14 17-14 17 0v3" fill="none" stroke="#2c2a2e" stroke-width="11" stroke-linecap="round"/><path d="M17 43V17c0-14 17-14 17 0v3" fill="none" stroke="#fff" stroke-width="7" stroke-linecap="round"/><path d="M17 43V17c0-14 17-14 17 0v3" fill="none" stroke="#d8404a" stroke-width="7" stroke-dasharray="6 6"/>`,
             Star: `<path d="M24 4l6 12 13 2-10 9 3 14-12-7-12 7 3-14L5 18l13-2z" fill="#fbdc7a" ${O}/>${face}`,
             Heart: `<path d="M24 42C4 28 4 12 14 9q7-2 10 6 3-8 10-6c10 3 10 19-10 33z" fill="#f4a9bd" ${O}/>`,
-            Flower: `<g fill="#f4a09a" ${O}><circle cx="24" cy="12" r="8"/><circle cx="36" cy="22" r="8"/><circle cx="31" cy="35" r="8"/><circle cx="17" cy="35" r="8"/><circle cx="12" cy="22" r="8"/></g><circle cx="24" cy="25" r="7" fill="#fbdc7a" ${O}/>`,
-            Book: `<path d="M24 12Q15 6 5 10v28q10-4 19 2 9-6 19-2V10q-10-4-19 2zM24 12v28" fill="#a9d0ea" ${O}/>`,
-            Rainbow: `<g fill="none" stroke-width="5" stroke-linecap="round"><path d="M6 36a18 18 0 0136 0" stroke="#e8706a"/><path d="M12 36a12 12 0 0124 0" stroke="#e6b252"/><path d="M18 36a6 6 0 0112 0" stroke="#5a9bc4"/></g>`,
-            Button: `<circle cx="24" cy="24" r="18" fill="#c9b8f0" ${O}/><g fill="#fff" ${O}><circle cx="18" cy="18" r="3"/><circle cx="30" cy="18" r="3"/><circle cx="18" cy="30" r="3"/><circle cx="30" cy="30" r="3"/></g>`,
-            Brush: `<path d="M40 5L22 25l5 5L44 11z" fill="#e6b252" ${O}/><path d="M22 25c-10 0-8 12-17 16 10 5 24 0 22-11z" fill="#5a9bc4" ${O}/>`,
-            Smile: `<circle cx="24" cy="26" r="19" fill="#cfe8c4" ${O}/>${face}`
+            Raincoat: `<path d="M12 42l3-19 5-4c-2-8 2-13 4-13s6 5 4 13l5 4 3 19z" fill="#f0b429" ${O}/><ellipse cx="24" cy="14" rx="5" ry="6" fill="#2c2a2e"/><path d="M24 20v22M17 30h4M27 30h4" fill="none" ${O}/>`,
+            Triquetra: `<circle cx="24" cy="24" r="19" fill="#172a31" ${O}/><g fill="none" stroke="#ffc247" stroke-width="2.4" stroke-linejoin="round"><circle cx="24" cy="24" r="10"/><path d="M24 9a13 13 0 0111 20 13 13 0 01-22 0A13 13 0 0124 9z"/></g>`,
+            Lantern: `<path d="M18 39h12v4H18zM16 14q8-9 16 0" fill="none" ${O}/><circle cx="24" cy="25" r="11" fill="#ffdc7a" ${O}/><circle cx="24" cy="25" r="5" fill="#fff7d6"/><path d="M24 14v-3" ${O}/>`,
+            Hourglass: `<path d="M13 6h22M13 42h22" ${O}/><path d="M16 6c0 10 8 14 8 18s-8 8-8 18h16c0-10-8-14-8-18s8-8 8-18z" fill="#fdf0c4" ${O}/><path d="M18 39h12c-1-5-4-8-6-10-2 2-5 5-6 10z" fill="#e8ae1c"/>`,
+            Barrel: `<rect x="12" y="7" width="24" height="34" rx="4" fill="#f2c12e" ${O}/><path d="M12 16h24M12 32h24" ${O}/><circle cx="24" cy="24" r="4.5" fill="#2c2a2e"/><circle cx="24" cy="24" r="1.5" fill="#f2c12e"/>`,
+            Cave: `<path d="M6 40L13 18l11-8 11 8 7 22z" fill="#6f8b99" ${O}/><path d="M16 40V27c0-6 4-10 8-10s8 4 8 10v13z" fill="#0d191e" ${O}/><circle cx="24" cy="30" r="5" fill="#ffc247" opacity=".85"/>`
         };
         const svg = (n, s = 56) => `<svg viewBox="0 0 48 48" width="${s}" height="${s}">${art[n]}</svg>`;
 
@@ -87,7 +87,9 @@ let view = 'home';
 // ==========================================================================
 let tool = 'move'
             , sticker = 'Tree'
-            , line = null;
+            , line = null
+            , noteIdx = 0;
+        const noteYears = ['1953', '1986', '2019', '2052'];
         Object.keys(art).forEach(n => {
             const b = document.createElement('button');
             b.innerHTML = svg(n, 36);
@@ -120,7 +122,10 @@ let tool = 'move'
                 sfx.pop()
             }
             if (tool == 'frame') {
-                add(x, y, '<div class="sketch-frame"></div>');
+                const yr = noteYears[noteIdx++ % noteYears.length]
+                    , d = add(x, y, `<div class="winden-note"><span class="note-year">${yr}</span><div class="note-body" contenteditable="true" data-placeholder="Leave a note in time..."></div></div>`);
+                const body = d.querySelector('.note-body');
+                setTimeout(() => body.focus(), 0);
                 sfx.pop()
             }
             if (tool == 'text') {

@@ -1553,6 +1553,7 @@ body.mouse * {
 }
 
 body.mouse .typed,
+body.mouse .note-body,
 body.mouse input,
 body.mouse textarea {
     cursor: text !important
@@ -1604,12 +1605,39 @@ body.mouse textarea {
     --c: #8fc3b8;
 }
 
-/* Frame tool: dashed sketch box dropped on the page */
-.sketch-frame {
-    width: 180px;
-    height: 120px;
-    border: 3px dashed #e8706a;
-    border-radius: 18px;
+/* Winden Year Sticky Note (dropped by the 2nd toolbar button) */
+.winden-note {
+    pointer-events: auto;
+    width: 196px;
+    min-height: 112px;
+    padding: 12px 14px 14px;
+    border-radius: 18px 14px 20px 16px;
+    background: var(--yellow);
+    border: 1.5px solid var(--edge);
+    box-shadow: 0 12px 28px var(--lift);
+    color: var(--ink);
+    transform: rotate(-1.5deg);
+}
+
+.winden-note .note-year {
+    display: inline-block;
+    font-size: 11px;
+    font-weight: 700;
+    letter-spacing: .1em;
+    color: var(--coral);
+    margin-bottom: 4px;
+}
+
+.winden-note .note-body {
+    min-height: 62px;
+    font: 600 22px/1.2 Caveat, cursive;
+    outline: none;
+    overflow-wrap: anywhere;
+}
+
+.winden-note .note-body:empty::before {
+    content: attr(data-placeholder);
+    opacity: .48;
 }
 
 /* Text tool: typed note (position comes from JS as left/top) */
