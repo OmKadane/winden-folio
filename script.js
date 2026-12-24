@@ -1143,8 +1143,9 @@ const AudioEngine = (() => {
         , musicBus = null
         , sfxBus = null
         , noiseBuf = null
+        , windNodes = null
         , musicTimer = null
-        , nextNote = 0
+        , nextPulse = 0
         , step = 0;
 
     const musicBtn = $('#music-btn')
@@ -1179,8 +1180,8 @@ const AudioEngine = (() => {
             sfxBus.gain.value = 0.65;
             sfxBus.connect(ac.destination);
 
-            // Reusable 1-second white noise buffer for snow, chalk, whoosh, and brush SFX
-            const len = ac.sampleRate;
+            // Reusable 2-second white noise buffer for cave wind, snow crunch, chalk, and portal whoosh
+            const len = ac.sampleRate * 2;
             noiseBuf = ac.createBuffer(1, len, ac.sampleRate);
             const data = noiseBuf.getChannelData(0);
             for (let i = 0; i < len; i++)
@@ -1191,78 +1192,139 @@ const AudioEngine = (() => {
         return ac
     }
 
-    // --- Atmospheric Dark-inspired winter music-box loop ---
-    // 8-bar progression: warm minor mystery resolving into a bright Christmas major glow
-    const chords = [
-        [50, 57, 62, 65, 69, 76], // Dm9
-        [46, 53, 58, 62, 65, 69], // Bbmaj7
-        [41, 48, 53, 57, 60, 64], // Fmaj7
-        [45, 52, 57, 60, 64, 67], // Am7
-        [43, 50, 55, 58, 62, 65], // Gm7
-        [50, 57, 62, 65, 69, 72], // Dm7
-        [48, 55, 60, 62, 64, 67], // Cadd9
-        [50, 57, 62, 66, 69, 73]  // Dmaj7 (warm winter lift)
+    // --- Atmospheric Dark-inspired Winden ambient drone ---
+    // 4 slow-evolving minor-key harmonies: Dm(add9) -> Bbmaj7#11 -> Gm9 -> A7sus4
+    const droneChords = [
+        { root: 38, pad: [50, 57, 64, 65], bells: [74, 81, 86] },
+        { root: 34, pad: [46, 53, 60, 64], bells: [70, 76, 81] },
+        { root: 31, pad: [43, 50, 58, 62], bells: [74, 79, 82] },
+        { root: 33, pad: [45, 52, 57, 62], bells: [73, 76, 81] }
     ];
-    const arpOrder = [2, 3, 4, 5, 4, 3, 5, 2];
 
-    function bellNote(m, t, dur, vol) {
+    function startCaveWind() {
+        if (windNodes || !ac || !noiseBuf)
+            return;
+        const src = ac.createBufferSource()
+            , filt = ac.createBiquadFilter()
+            , lfo = ac.createOscillator()
+            , lfoGain = ac.createGain()
+            , g = ac.createGain()
+            , now = ac.currentTime;
+        src.buffer = noiseBuf;
+        src.loop = true;
+        filt.type = 'bandpass';
+        filt.frequency.setValueAtTime(240, now);
+        filt.Q.value = 2.6;
+        lfo.type = 'sine';
+        lfo.frequency.value = 0.09; // slow 11-second wind swell
+        lfoGain.gain.value = 110;
+        lfo.connect(lfoGain).connect(filt.frequency);
+        g.gain.setValueAtTime(0.0001, now);
+        g.gain.linearRampToValueAtTime(0.036, now + 2.2);
+        src.connect(filt).connect(g).connect(musicBus);
+        src.start(now);
+        lfo.start(now);
+        windNodes = { src, lfo, g }
+    }
+
+    function stopCaveWind() {
+        if (!windNodes || !ac)
+            return;
+        const { src, lfo, g } = windNodes
+            , now = ac.currentTime;
+        windNodes = null;
+        g.gain.cancelScheduledValues(now);
+        g.gain.setValueAtTime(Math.max(0.0001, g.gain.value), now);
+        g.gain.exponentialRampToValueAtTime(0.0001, now + 0.6);
+        try {
+            src.stop(now + 0.65);
+            lfo.stop(now + 0.65)
+        } catch { }
+    }
+
+    // Slow-breathing minor synth pad with sweeping low-pass filter
+    function darkPad(notes, t, dur, vol) {
+        const filt = ac.createBiquadFilter();
+        filt.type = 'lowpass';
+        filt.Q.value = 1.4;
+        filt.frequency.setValueAtTime(240, t);
+        filt.frequency.linearRampToValueAtTime(580, t + dur * 0.45);
+        filt.frequency.exponentialRampToValueAtTime(220, t + dur);
+        filt.connect(musicBus);
+        for (const m of notes) {
+            for (const detune of [-5, 5]) {
+                const o = ac.createOscillator()
+                    , g = ac.createGain();
+                o.type = detune < 0 ? 'sawtooth' : 'triangle';
+                o.frequency.setValueAtTime(midi(m), t);
+                o.detune.setValueAtTime(detune, t);
+                g.gain.setValueAtTime(0.0001, t);
+                g.gain.linearRampToValueAtTime(vol, t + 2.1);
+                g.gain.exponentialRampToValueAtTime(0.0006, t + dur);
+                o.connect(g).connect(filt);
+                o.start(t);
+                o.stop(t + dur + 0.08)
+            }
+        }
+    }
+
+    // Subtle deep sub-bass heartbeat pulse
+    function subPulse(rootMidi, t, dur, vol) {
+        const o = ac.createOscillator()
+            , g = ac.createGain();
+        o.type = 'sine';
+        o.frequency.setValueAtTime(midi(rootMidi), t);
+        g.gain.setValueAtTime(0.0001, t);
+        g.gain.linearRampToValueAtTime(vol, t + 0.35);
+        g.gain.exponentialRampToValueAtTime(0.0006, t + dur);
+        o.connect(g).connect(musicBus);
+        o.start(t);
+        o.stop(t + dur + 0.05)
+    }
+
+    // Sparse distant bell harmonic overtone
+    function ghostBell(m, t, dur, vol) {
         const o1 = ac.createOscillator()
             , o2 = ac.createOscillator()
-            , g = ac.createGain()
+            , g1 = ac.createGain()
             , g2 = ac.createGain();
         o1.type = 'sine';
-        o2.type = 'triangle';
+        o2.type = 'sine';
         o1.frequency.setValueAtTime(midi(m), t);
-        o2.frequency.setValueAtTime(midi(m + 12), t);
-        g.gain.setValueAtTime(0.0001, t);
-        g.gain.linearRampToValueAtTime(vol, t + 0.012);
-        g.gain.exponentialRampToValueAtTime(0.0008, t + dur);
-        g2.gain.setValueAtTime(vol * 0.14, t);
-        g2.gain.exponentialRampToValueAtTime(0.0005, t + dur * 0.45);
-        o1.connect(g).connect(musicBus);
+        o2.frequency.setValueAtTime(midi(m) * 2.756, t); // faint eerie metallic partial
+        g1.gain.setValueAtTime(0.0001, t);
+        g1.gain.linearRampToValueAtTime(vol, t + 0.03);
+        g1.gain.exponentialRampToValueAtTime(0.0005, t + dur);
+        g2.gain.setValueAtTime(0.0001, t);
+        g2.gain.linearRampToValueAtTime(vol * 0.16, t + 0.015);
+        g2.gain.exponentialRampToValueAtTime(0.0004, t + dur * 0.35);
+        o1.connect(g1).connect(musicBus);
         o2.connect(g2).connect(musicBus);
         o1.start(t);
         o2.start(t);
-        o1.stop(t + dur + 0.02);
-        o2.stop(t + dur * 0.5)
-    }
-
-    function padChord(notes, t, dur, vol) {
-        const filt = ac.createBiquadFilter();
-        filt.type = 'lowpass';
-        filt.frequency.setValueAtTime(520, t);
-        filt.connect(musicBus);
-        for (const m of notes) {
-            const o = ac.createOscillator()
-                , g = ac.createGain();
-            o.type = 'triangle';
-            o.frequency.setValueAtTime(midi(m), t);
-            g.gain.setValueAtTime(0.0001, t);
-            g.gain.linearRampToValueAtTime(vol, t + 0.85);
-            g.gain.exponentialRampToValueAtTime(0.0008, t + dur);
-            o.connect(g).connect(filt);
-            o.start(t);
-            o.stop(t + dur + 0.05)
-        }
+        o1.stop(t + dur + 0.05);
+        o2.stop(t + dur * 0.4)
     }
 
     function scheduleMusic() {
         if (!ac || !musicOn)
             return;
-        while (nextNote < ac.currentTime + 0.45) {
-            const bar = (step >> 3) % chords.length
-                , beat = step & 7
-                , ch = chords[bar];
-            // Soft low winter pad at the start of each bar
+        while (nextPulse < ac.currentTime + 0.6) {
+            const bar = (step >> 2) % droneChords.length
+                , beat = step & 3
+                , ch = droneChords[bar];
+            // New evolving minor pad every 4 pulses (~7.2s)
             if (beat === 0)
-                padChord(ch.slice(0, 3), nextNote, 3.6, 0.042);
-            // Crystalline music-box arpeggio
-            const note = ch[arpOrder[beat]];
-            bellNote(note, nextNote, 1.9, beat === 0 ? 0.11 : 0.075);
-            // Sparse high starlight twinkle on bar accents
-            if (beat === 4 && (bar === 1 || bar === 3 || bar === 7))
-                bellNote(ch[5] + 12, nextNote + 0.02, 2.2, 0.032);
-            nextNote += 0.395;
+                darkPad(ch.pad, nextPulse, 8.2, 0.022);
+            // Deep sub-bass pulse on beats 0 and 2
+            if (beat === 0 || beat === 2)
+                subPulse(ch.root, nextPulse, 2.6, beat === 0 ? 0.11 : 0.075);
+            // Occasional soft bell harmonic floating over the drone
+            if (beat === 1 || (beat === 3 && bar % 2 === 1)) {
+                const note = ch.bells[(bar + beat) % ch.bells.length];
+                ghostBell(note, nextPulse + 0.15, 3.6, 0.042)
+            }
+            nextPulse += 1.8;
             step++
         }
     }
@@ -1270,14 +1332,26 @@ const AudioEngine = (() => {
     function startMusic() {
         if (!ensure(false) || musicTimer)
             return;
-        nextNote = ac.currentTime + 0.08;
+        const now = ac.currentTime;
+        musicBus.gain.cancelScheduledValues(now);
+        musicBus.gain.setValueAtTime(Math.max(0.0001, musicBus.gain.value), now);
+        musicBus.gain.linearRampToValueAtTime(0.55, now + 0.6);
+        startCaveWind();
+        nextPulse = now + 0.08;
         scheduleMusic();
-        musicTimer = setInterval(scheduleMusic, 120)
+        musicTimer = setInterval(scheduleMusic, 220)
     }
 
     function stopMusic() {
         clearInterval(musicTimer);
-        musicTimer = null
+        musicTimer = null;
+        stopCaveWind();
+        if (ac && musicBus) {
+            const now = ac.currentTime;
+            musicBus.gain.cancelScheduledValues(now);
+            musicBus.gain.setValueAtTime(Math.max(0.0001, musicBus.gain.value), now);
+            musicBus.gain.exponentialRampToValueAtTime(0.0001, now + 0.5)
+        }
     }
 
     // --- UI & Canvas SFX helpers ---
@@ -1316,90 +1390,106 @@ const AudioEngine = (() => {
         g.gain.linearRampToValueAtTime(vol, t + 0.01);
         g.gain.exponentialRampToValueAtTime(0.0008, t + dur);
         src.connect(filt).connect(g).connect(sfxBus);
-        src.start(t, Math.random() * 0.3, dur + 0.02)
+        src.start(t, Math.random() * 0.4, dur + 0.02)
     }
 
     const sfx = {
-        // Tab navigation: soft whoosh + gentle wooden tick
+        // Tab switches: low atmospheric time-portal whoosh + subtle metallic ping
         nav() {
-            noise(0.14, 0.08, 'bandpass', 700, 1.2, 1600);
-            tone(520, 0.06, 0.06, 'triangle', 680, 0.02)
+            noise(0.32, 0.12, 'bandpass', 220, 1.8, 760);
+            noise(0.24, 0.07, 'lowpass', 480, 1.0, 140, 0.1);
+            tone(587, 0.38, 0.055, 'sine', 575, 0.05);
+            tone(1480, 0.22, 0.022, 'triangle', 1440, 0.055)
         },
-        // Builder typing: cozy throttled mechanical key click
+        // 2027 tab: subtle Tannhaus pocket-watch escapement tick-tock
+        watchTick(even) {
+            const f = even ? 1480 : 1220;
+            tone(f, 0.022, 0.032, 'triangle', f * 0.65);
+            noise(0.012, 0.022, 'bandpass', even ? 3200 : 2500, 3.5)
+        },
+        // Builder typing: soft analog mechanical clicks (throttled so it stays cozy)
         key() {
-            if (!canRun('key', 55))
+            if (!canRun('key', 60))
                 return;
-            const f = 900 + Math.random() * 340;
-            tone(f, 0.025, 0.035, 'triangle', f * 0.55);
-            noise(0.018, 0.028, 'highpass', 2400)
+            const f = 760 + Math.random() * 260;
+            tone(f, 0.026, 0.032, 'triangle', f * 0.5);
+            noise(0.016, 0.024, 'bandpass', 1900 + Math.random() * 400, 2.0)
         },
-        // Builder sketching: soft chalk/pencil scratch
+        // Builder sketching: soft graphite/chalk scratch
         scratch() {
-            if (!canRun('scratch', 90))
+            if (!canRun('scratch', 95))
                 return;
-            noise(0.065, 0.045, 'bandpass', 1700 + Math.random() * 500, 2.2)
+            noise(0.065, 0.04, 'bandpass', 1500 + Math.random() * 450, 2.2)
         },
-        // O / J / M / T badges: warm chime with slight pitch variation per character
+        // O / J / M / T badges: resonant minor-key chime with per-character pitch
         badge(i = 0) {
-            const steps = [0, 2, 4, 7]
-                , base = midi(69 + steps[i % steps.length]);
-            tone(base, 0.38, 0.11, 'sine');
-            tone(base * 2, 0.22, 0.03, 'triangle', null, 0.02)
+            const steps = [0, 3, 5, 7]
+                , base = midi(62 + steps[i % steps.length]);
+            tone(base, 0.45, 0.095, 'sine');
+            tone(base * 2, 0.24, 0.025, 'triangle', null, 0.02)
         },
-        // Toolbar tap: crisp UI click
+        // Toolbar tap: crisp low-key mechanical click
         tap() {
-            tone(760, 0.045, 0.08, 'sine', 520)
+            tone(640, 0.04, 0.07, 'triangle', 420)
         },
-        // Clear button: soft downward swoosh
+        // Clear button: soft downward cave-air swoosh
         clear() {
-            noise(0.24, 0.12, 'bandpass', 1800, 0.9, 320);
-            tone(420, 0.18, 0.05, 'sine', 190)
+            noise(0.26, 0.11, 'bandpass', 1400, 1.1, 240);
+            tone(320, 0.2, 0.05, 'sine', 150)
         },
-        // Moon dark/light toggle: deeper lantern switch click
+        // Theme toggle (Light <-> Dark): deep cellar-switch + power-hum click
         theme(isDark) {
-            tone(isDark ? 340 : 250, 0.11, 0.12, 'triangle', isDark ? 190 : 390);
-            noise(0.03, 0.05, 'bandpass', 1200, 2)
+            noise(0.035, 0.075, 'bandpass', 950, 2.2, 420);
+            tone(isDark ? 165 : 130, 0.18, 0.12, 'triangle', isDark ? 82 : 195);
+            tone(isDark ? 110 : 95, 0.34, 0.07, 'sine', isDark ? 65 : 140, 0.02)
         },
-        // Sticker stamp / frame drop: playful bubble pop
+        // Stickers & frames: low resonant chime
         pop() {
-            tone(280, 0.09, 0.13, 'sine', 660)
+            tone(midi(62), 0.32, 0.1, 'sine', midi(69));
+            tone(midi(74), 0.26, 0.035, 'triangle', null, 0.02)
         },
         // Pen drawing: soft brush whisper
         brush() {
-            if (!canRun('brush', 70))
+            if (!canRun('brush', 75))
                 return;
-            noise(0.06, 0.04, 'bandpass', 1100 + Math.random() * 300, 1.5)
+            noise(0.06, 0.038, 'bandpass', 1050 + Math.random() * 280, 1.6)
         },
-        // Snowball burst: crisp snow crunch + airy poof
+        // Snowball burst: muffled icy crunch + low thump
         snowBurst() {
-            noise(0.22, 0.22, 'bandpass', 1400, 0.8, 420);
-            noise(0.14, 0.14, 'highpass', 2600, 0.7, 900, 0.02);
-            tone(170, 0.09, 0.09, 'sine', 65)
+            noise(0.24, 0.2, 'bandpass', 980, 0.9, 320);
+            noise(0.14, 0.1, 'highpass', 2100, 0.8, 800, 0.02);
+            tone(135, 0.12, 0.1, 'sine', 52)
         },
-        // Brushing snow off cards: soft light snow crunch
+        // Brushing snow off cards: soft muffled icy brush
         snowBrush() {
-            if (!canRun('snowBrush', 110))
+            if (!canRun('snowBrush', 115))
                 return;
-            noise(0.07, 0.05, 'highpass', 2200, 0.8, 1200)
+            noise(0.075, 0.045, 'bandpass', 1650, 1.1, 880)
         },
-        // Copy email: clean double-chime confirmation ding
+        // Copy email: clean resonant double-chime
         copy() {
-            tone(midi(81), 0.24, 0.1, 'sine');
-            tone(midi(88), 0.34, 0.11, 'sine', null, 0.09)
+            tone(midi(74), 0.26, 0.095, 'sine');
+            tone(midi(81), 0.38, 0.1, 'sine', null, 0.09)
         },
-        // 2027 Wish submit: celebratory rising shimmer chord
+        // 2027 Wish submit: rising eerie-to-warm shimmer chord (Dm(maj7) -> Dmaj9)
         wish() {
-            [74, 78, 81, 85, 88, 93].forEach((m, i) => {
-                tone(midi(m), 0.75, 0.09, 'sine', null, i * 0.065);
-                tone(midi(m + 12), 0.4, 0.025, 'triangle', null, i * 0.065 + 0.015)
+            [62, 65, 69, 73, 74, 78, 81, 86].forEach((m, i) => {
+                tone(midi(m), 0.95, 0.08, 'sine', null, i * 0.075);
+                tone(midi(m + 12), 0.45, 0.022, 'triangle', null, i * 0.075 + 0.02)
             })
         },
-        // Midnight 2027: Tannhaus clock tick-tock + golden chime reveal
+        // Midnight 2027: Tannhaus clock tick-tock + golden harmonic reveal
         midnight() {
-            tone(1100, 0.04, 0.11, 'triangle', 750, 0);
-            tone(820, 0.04, 0.11, 'triangle', 580, 0.32);
-            [62, 69, 74, 78, 81, 86].forEach((m, i) =>
-                tone(midi(m), 1.6, 0.1, 'sine', null, 0.6 + i * 0.08))
+            tone(1480, 0.035, 0.1, 'triangle', 920, 0);
+            tone(1180, 0.035, 0.1, 'triangle', 760, 0.34);
+            [50, 62, 69, 74, 78, 81, 86].forEach((m, i) =>
+                tone(midi(m), 1.9, 0.095, 'sine', null, 0.65 + i * 0.085))
+        },
+        // Clicking flying Santa: delicate sleigh-bell jingle shimmer
+        sleigh() {
+            [86, 90, 93, 98, 93, 98].forEach((m, i) =>
+                tone(midi(m), 0.35, 0.055, 'sine', null, i * 0.055));
+            noise(0.18, 0.04, 'highpass', 4800, 1.4, 7200)
         }
     };
 
@@ -1505,7 +1595,9 @@ function tickClock() {
         s: s % 60
     };
     for (const k in v)
-        nyUnits[k].textContent = String(v[k]).padStart(2, '0')
+        nyUnits[k].textContent = String(v[k]).padStart(2, '0');
+    if (view == 'ny2027' && !document.hidden)
+        sfx.watchTick(s % 2 === 0)
 }
 tickClock();
 setInterval(tickClock, 1000);
@@ -1557,3 +1649,10 @@ function restoreGreeting() {
         goldBurst(x, y, s)
     })
 }
+
+// Click flying Santa for a golden glitter trail and sleigh-bell shimmer
+$('#santa')?.addEventListener('click', () => {
+    const [x, y, s] = centerOf($('#santa'));
+    sfx.sleigh();
+    goldBurst(x, y, s * 0.6, 6)
+});
