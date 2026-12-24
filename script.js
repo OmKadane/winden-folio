@@ -1,0 +1,1559 @@
+/* Winden Folio · Om Kadane: all page behaviour. Loaded with <script src="script.js" defer>. */
+
+        // ==========================================================================
+// Setup, helpers and sticker art
+// ==========================================================================
+const $ = s => document.querySelector(s)
+            , NS = 'http://www.w3.org/2000/svg'
+            , things = $('#things')
+            , draw = $('#draw')
+            , still = matchMedia('(prefers-reduced-motion:reduce)').matches;
+        const O = 'stroke="#2c2a2e" stroke-width="2.5" stroke-linejoin="round" stroke-linecap="round"';
+        const face = '<path d="M19 24v1M29 24v1M20 30q4 3 8 0" fill="none" ' + O + '/>';
+        const art = {
+            Tree: `<path d="M21 36h6v8h-6z" fill="#a8744a" ${O}/><path d="M24 4l9 13h-5l8 11h-5l8 10H9l8-10h-5l8-11h-5z" fill="#5bae7a" ${O}/><g fill="#fbdc7a"><circle cx="22" cy="17" r="2"/><circle cx="28" cy="26" r="2"/><circle cx="19" cy="32" r="2"/></g>`,
+            Gift: `<path d="M8 20h32v22H8zM5 14h38v8H5z" fill="#e8706a" ${O}/><path d="M24 14v28" stroke="#fbdc7a" stroke-width="5"/><path d="M24 14C10 14 14 2 24 14zM24 14C38 14 34 2 24 14z" fill="#fbdc7a" ${O}/>`,
+            Snowman: `<circle cx="24" cy="34" r="11" fill="#fff" ${O}/><circle cx="24" cy="17" r="8" fill="#fff" ${O}/><path d="M16 9h16M19 9V3h10v6" fill="#2c2a2e" ${O}/><path d="M24 18l7 1.500-7 1z" fill="#f0913e" stroke="#f0913e"/><path d="M17 25q7 4 14 0" fill="none" stroke="#d8404a" stroke-width="4" stroke-linecap="round"/><g fill="#2c2a2e"><circle cx="21" cy="15" r="1.300"/><circle cx="27" cy="15" r="1.300"/><circle cx="24" cy="32" r="1.400"/><circle cx="24" cy="37" r="1.400"/></g>`,
+            Cane: `<path d="M17 43V17c0-14 17-14 17 0v3" fill="none" stroke="#2c2a2e" stroke-width="11" stroke-linecap="round"/><path d="M17 43V17c0-14 17-14 17 0v3" fill="none" stroke="#fff" stroke-width="7" stroke-linecap="round"/><path d="M17 43V17c0-14 17-14 17 0v3" fill="none" stroke="#d8404a" stroke-width="7" stroke-dasharray="6 6"/>`,
+            Star: `<path d="M24 4l6 12 13 2-10 9 3 14-12-7-12 7 3-14L5 18l13-2z" fill="#fbdc7a" ${O}/>${face}`,
+            Heart: `<path d="M24 42C4 28 4 12 14 9q7-2 10 6 3-8 10-6c10 3 10 19-10 33z" fill="#f4a9bd" ${O}/>`,
+            Flower: `<g fill="#f4a09a" ${O}><circle cx="24" cy="12" r="8"/><circle cx="36" cy="22" r="8"/><circle cx="31" cy="35" r="8"/><circle cx="17" cy="35" r="8"/><circle cx="12" cy="22" r="8"/></g><circle cx="24" cy="25" r="7" fill="#fbdc7a" ${O}/>`,
+            Book: `<path d="M24 12Q15 6 5 10v28q10-4 19 2 9-6 19-2V10q-10-4-19 2zM24 12v28" fill="#a9d0ea" ${O}/>`,
+            Rainbow: `<g fill="none" stroke-width="5" stroke-linecap="round"><path d="M6 36a18 18 0 0136 0" stroke="#e8706a"/><path d="M12 36a12 12 0 0124 0" stroke="#e6b252"/><path d="M18 36a6 6 0 0112 0" stroke="#5a9bc4"/></g>`,
+            Button: `<circle cx="24" cy="24" r="18" fill="#c9b8f0" ${O}/><g fill="#fff" ${O}><circle cx="18" cy="18" r="3"/><circle cx="30" cy="18" r="3"/><circle cx="18" cy="30" r="3"/><circle cx="30" cy="30" r="3"/></g>`,
+            Brush: `<path d="M40 5L22 25l5 5L44 11z" fill="#e6b252" ${O}/><path d="M22 25c-10 0-8 12-17 16 10 5 24 0 22-11z" fill="#5a9bc4" ${O}/>`,
+            Smile: `<circle cx="24" cy="26" r="19" fill="#cfe8c4" ${O}/>${face}`
+        };
+        const svg = (n, s = 56) => `<svg viewBox="0 0 48 48" width="${s}" height="${s}">${art[n]}</svg>`;
+
+        // ==========================================================================
+// Page layout: placing things and fitting each page to the window
+// ==========================================================================
+let view = 'home';
+        function add(x, y, html) {
+            const d = document.createElement('div');
+            d.className = 'thing';
+            d.dataset.v = view;
+            d.style.left = x + 'px';
+            d.style.top = y + 'px';
+            d.innerHTML = html;
+            things.append(d);
+            return d
+        }
+        function path(d, color) {
+            const p = document.createElementNS(NS, 'path');
+            p.setAttribute('d', d);
+            p.dataset.v = view;
+            for (const [k, v] of [['fill', 'none'], ['stroke', color], ['stroke-width', 4], ['stroke-linecap', 'round'], ['stroke-linejoin', 'round']])
+                p.setAttribute(k, v);
+            draw.append(p);
+            return p
+        }
+        function size() {
+            draw.style.width = innerWidth + 'px';
+            draw.style.height = innerHeight + 'px'
+        }
+        function fit() {
+            const s = $('#' + view)
+                , small = innerWidth <= 600
+                , home = view == 'home'
+                , aw = innerWidth - (innerWidth > 1000 ? 220 : home ? 90 : view == 'about' ? 76 : 24)
+                , ah = innerHeight - (small ? 190 : 150);
+            let best = null;
+            for (const w of small ? [innerWidth - 24] : ({
+                home: [660],
+                work: [960],
+                hi: [620],
+                ny2027: [880]
+            })[view] || [560, 680, 800, 900, 1000, 1100, 1200, 1300]) {
+                s.style.width = w + 'px';
+                s.style.height = '';
+                const k = small ? 1 : Math.min(home || view == 'hi' ? 1.25 : 1.15, aw / w, ah / s.offsetHeight);
+                if (!best || k > best.k)
+                    best = {
+                        w,
+                        k
+                    }
+            }
+            s.style.width = best.w + 'px';
+            if (small && s.offsetHeight > ah)
+                s.style.height = ah + 'px';
+            s.style.transform = `translate(-50%,-50%) scale(${best.k})`;
+            s.style.marginTop = small ? '12px' : '-10px'
+        }
+        // ==========================================================================
+// Navigation hash, bottom toolbar, stickers, drawing pen and text tool
+// ==========================================================================
+let tool = 'move'
+            , sticker = 'Tree'
+            , line = null;
+        Object.keys(art).forEach(n => {
+            const b = document.createElement('button');
+            b.innerHTML = svg(n, 36);
+            b.setAttribute('aria-label', n);
+            if (n == sticker)
+                b.className = 'on';
+            b.onclick = () => {
+                sticker = n;
+                document.querySelectorAll('#tray button').forEach(x => x.classList.toggle('on', x == b));
+                sfx.tap()
+            }
+                ;
+            $('#tray').append(b)
+        }
+        );
+        document.querySelectorAll('#bar [data-t]').forEach(b => b.onclick = () => {
+            tool = b.dataset.t;
+            document.querySelectorAll('#bar [data-t]').forEach(x => x.classList.toggle('on', x == b));
+            $('#tray').classList.toggle('open', tool == 'sticker');
+            document.body.classList.toggle('tooling', tool != 'move');
+            sfx.tap()
+        }
+        );
+        draw.addEventListener('pointerdown', e => {
+            e.preventDefault();
+            const x = e.clientX
+                , y = e.clientY;
+            if (tool == 'sticker') {
+                add(x, y, svg(sticker));
+                sfx.pop()
+            }
+            if (tool == 'frame') {
+                add(x, y, '<div class="sketch-frame"></div>');
+                sfx.pop()
+            }
+            if (tool == 'text') {
+                const d = add(x, y, '');
+                d.classList.add('typed');
+                d.contentEditable = true;
+                d.onblur = () => {
+                    if (!d.textContent.trim())
+                        d.remove()
+                }
+                    ;
+                setTimeout(() => d.focus(), 0);
+                sfx.tap()
+            }
+            if (tool == 'draw') {
+                draw.setPointerCapture(e.pointerId);
+                line = path(`M${x} ${y}l.1 .1`, '#e8706a');
+                sfx.brush()
+            }
+        }
+        );
+        draw.addEventListener('pointermove', e => {
+            if (line) {
+                line.setAttribute('d', line.getAttribute('d') + ` L${e.clientX} ${e.clientY}`);
+                sfx.brush()
+            }
+        }
+        );
+        addEventListener('pointerup', () => line = null);
+        addEventListener('pointercancel', () => line = null);
+        $('#dark').onclick = () => {
+            const isDark = document.body.classList.toggle('dark');
+            sfx.theme(isDark)
+        };
+        $('#clear').onclick = () => {
+            things.innerHTML = '';
+            draw.innerHTML = '';
+            sfx.clear()
+        }
+            ;
+        // ==========================================================================
+// Contact: email and copy buttons
+// ==========================================================================
+// The Email button opens the visitor's own email app. Copy is for people without one.
+        $('#copy').onclick = () => {
+            const b = $('#copy')
+                , done = t => {
+                    b.textContent = t;
+                    clearTimeout(b.t);
+                    b.t = setTimeout(() => b.textContent = 'Copy email', 2200)
+                }
+                , no = () => done('Copy it below');
+            sfx.copy();
+            try {
+                navigator.clipboard.writeText('omkadane5@gmail.com').then(() => done('Copied!'), no)
+            } catch {
+                no()
+            }
+        }
+            ;
+
+        // On a phone, tap a letter to hear from them
+        document.querySelectorAll('#crew button').forEach((b, i) => b.onclick = () => {
+            document.querySelectorAll('#crew .say').forEach(x => x.classList.remove('say'));
+            b.classList.add('say');
+            clearTimeout(b.t);
+            b.t = setTimeout(() => b.classList.remove('say'), 2200);
+            sfx.badge(i)
+        }
+        );
+
+        // ==========================================================================
+// Visitor pointer and glitter
+// ==========================================================================
+const arrow = c => `<svg viewBox="0 0 22 22"><path d="M3 3l16 7-7 2-3 7z" fill="${c}" stroke="#2c2a2e" stroke-width="1.6" stroke-linejoin="round"/></svg>`;
+        $('#visitor').style.setProperty('--c', '#cfc77e');
+        $('#visitor').innerHTML = arrow('#cfc77e') + '<span>Visitor</span>';
+        const setVisitorName = n => $('#visitor span').textContent = n || 'Visitor';
+        addEventListener('pointermove', e => {
+            if (e.pointerType != 'mouse')
+                return;
+            document.body.classList.add('mouse');
+            const v = $('#visitor');
+            v.style.display = 'block';
+            v.style.transform = `translate(${e.clientX - 3}px,${e.clientY - 3}px)`
+        }
+        );
+        // Glitter falls out of the visitor's own pointer (or finger)
+        let gx = 0
+            , gy = 0
+            , gt = 0;
+        const pick = a => a[Math.random() * a.length | 0]
+            , rnd = (a, b) => a + Math.random() * (b - a);
+        function glitter(n, colors = ['#ffc247', '#ffdc7a', '#b8323f', '#ffffff']) {
+            if (still || document.hidden)
+                return;
+            for (let i = 0; i < n; i++) {
+                const g = document.createElement('span')
+                    , x = gx + rnd(-6, 10)
+                    , y = gy + rnd(-4, 12);
+                g.className = 'glit';
+                g.textContent = pick(['✦', '❄', '•', '★']);
+                g.style.color = pick(colors);
+                g.style.fontSize = rnd(10, 22) + 'px';
+                document.body.append(g);
+                g.animate([{
+                    transform: `translate(${x}px,${y}px) scale(.4)`,
+                    opacity: 1
+                }, {
+                    transform: `translate(${x + rnd(-45, 45)}px,${y + rnd(15, 75)}px) rotate(180deg) scale(1.1)`,
+                    opacity: 0
+                }], rnd(700, 1300)).onfinish = () => g.remove()
+            }
+        }
+        addEventListener('pointermove', e => {
+            gx = e.clientX;
+            gy = e.clientY;
+            if (e.timeStamp - gt > 45) {
+                gt = e.timeStamp;
+                glitter(2)
+            }
+        }
+        );
+        addEventListener('pointerdown', e => {
+            gx = e.clientX;
+            gy = e.clientY;
+            glitter(12)
+        }
+        );
+        setInterval(() => {
+            if ($('#visitor').style.display == 'block')
+                glitter(1)
+        }
+            , 300);
+        document.documentElement.addEventListener('mouseleave', () => $('#visitor').style.display = 'none');
+
+        // ==========================================================================
+// Builder cursors (Jonas / Claudia / Tannhaus): typing and selecting
+// ==========================================================================
+// The named pointers are the builders: they draw each card, type it, and delete it when you change tab
+        const bots = [['Jonas','#f0b429'],['Claudia','#d9606c'],['Tannhaus','#8fc3b8']].map(([name, c]) => {
+            const mk = (cls, html) => {
+                const e = document.createElement('div');
+                e.className = cls;
+                e.style.setProperty('--c', c);
+                e.innerHTML = html;
+                e.setAttribute('aria-hidden', 'true');
+                document.body.append(e);
+                return e
+            }
+                ;
+            const el = mk('cur', arrow(c) + `<span>${name}</span><b></b>`)
+                , sel = mk('sel', '<i></i><i></i><i></i><i></i>')
+                , caret = mk('caret', '');
+            return {
+                el,
+                sel,
+                caret,
+                go(x, y, ms = 600, edge = 90) {
+                    el.style.opacity = 1;
+                    el.style.transitionDuration = ms + 'ms,.4s';
+                    el.style.transform = `translate(${Math.max(4, Math.min(x, innerWidth - edge))}px,${Math.max(4, Math.min(y, innerHeight - 60))}px)`
+                },
+                hold(t) {
+                    el.classList.toggle('idle', !t);
+                    if (t)
+                        el.dataset.tool = t;
+                    else
+                        delete el.dataset.tool;
+                    el.querySelector('b').textContent = t || ''
+                },
+                drop() {
+                    sel.style.opacity = 0;
+                    caret.style.opacity = 0
+                }
+            }
+        }
+        );
+        const [jonas, claudia, tannhaus] = bots
+            , ease = 'cubic-bezier(.4,0,.2,1)';
+        let run = 0;
+        const nap = (ms, r) => new Promise((ok, no) => setTimeout(() => r == run ? ok() : no('stop'), ms));
+        const kids = (root, q) => [...root.querySelectorAll(q)]
+            , TEXT = 'h1,h2,h3,p,li,label,.t'
+            , PARTS = '.frame,.me,.full,.cap,button,.mail a,.smile,.doodle,.banner,.pills a,.unit';
+        const see = (e, on) => e.style.visibility = on ? 'visible' : 'hidden';
+
+        // Text is split into a shown half and a hidden half, so nothing jumps while it is typed
+        function openText(el) {
+            if (el._t)
+                return el._t;
+            const w = document.createTreeWalker(el, 4)
+                , ns = [];
+            while (w.nextNode())
+                ns.push(w.currentNode);
+            const t = {
+                len: 0,
+                k: 0,
+                parts: ns.map(n => {
+                    const s = document.createElement('span')
+                        , a = document.createElement('span')
+                        , b = document.createElement('span');
+                    b.style.visibility = 'hidden';
+                    s.append(a, b);
+                    n.replaceWith(s);
+                    return {
+                        s,
+                        a,
+                        b,
+                        full: n.data
+                    }
+                }
+                )
+            };
+            t.parts.forEach(p => t.len += p.full.length);
+            el._t = t;
+            setText(t, 0);
+            return t
+        }
+        function setText(t, k) {
+            t.k = k = Math.max(0, Math.min(k, t.len));
+            for (const p of t.parts) {
+                const n = Math.min(k, p.full.length);
+                p.a.textContent = p.full.slice(0, n);
+                p.b.textContent = p.full.slice(n);
+                if (n)
+                    t.last = p;
+                k -= n
+            }
+        }
+        function closeText(el) {
+            const t = el._t;
+            if (!t)
+                return;
+            t.parts.forEach(p => p.s.replaceWith(p.full));
+            el.normalize();
+            delete el._t
+        }
+
+        async function type(b, el, r, step = 1) {
+            b.hold('T');
+            const t = openText(el);
+            see(el, 1);
+            let first = true;
+            while (t.k < t.len) {
+                setText(t, t.k + step);
+                sfx.key();
+                const q = [...t.last.a.getClientRects()].pop();
+                if (q) {
+                    Object.assign(b.caret.style, {
+                        left: q.right + 1 + 'px',
+                        top: q.top + 'px',
+                        height: q.height + 'px',
+                        opacity: q.top < innerHeight - 90 ? 1 : 0
+                    });
+                    b.go(q.right + 8, q.bottom - 4, first ? 300 : 70)
+                }
+                await nap(first ? 320 : 30, r);
+                first = false
+            }
+            b.caret.style.opacity = 0;
+            closeText(el)
+        }
+        function select(b, el) {
+            const q = el.getBoundingClientRect()
+                , s = b.sel;
+            s.getAnimations().forEach(a => a.cancel());
+            Object.assign(s.style, {
+                left: q.left - 6 + 'px',
+                top: q.top - 6 + 'px',
+                width: q.width + 12 + 'px',
+                height: q.height + 12 + 'px',
+                opacity: 1
+            });
+            return q
+        }
+        async function frame(b, el, r) {
+            b.hold('▢');
+            let q = el.getBoundingClientRect();
+            b.go(q.left, q.top, 650);
+            await nap(680, r);
+            q = select(b, el);
+            see(el, 1);
+            const o = {
+                duration: 800,
+                easing: ease
+            };
+            b.sel.animate([{
+                width: '0px',
+                height: '0px'
+            }, {
+                width: q.width + 12 + 'px',
+                height: q.height + 12 + 'px'
+            }], o);
+            el.animate([{
+                clipPath: 'inset(0 100% 100% 0 round 26px)'
+            }, {
+                clipPath: 'inset(0 0 0 0 round 26px)'
+            }], o);
+            b.go(q.right, q.bottom, 800);
+            await nap(820, r)
+        }
+        async function place(b, el, r, m = 550) {
+            b.hold('+');
+            const q = el.getBoundingClientRect();
+            b.go(q.left + q.width * .6, q.top + q.height * .7, m);
+            await nap(m + 10, r);
+            see(el, 1);
+            el.animate([{
+                scale: .2,
+                opacity: 0
+            }, {
+                scale: 1.1,
+                opacity: 1,
+                offset: .7
+            }, {
+                scale: 1
+            }], {
+                duration: 420,
+                easing: 'ease-out'
+            });
+            await nap(m * .7, r)
+        }
+        async function placeAll(list, b, r) {
+            for (const e of list)
+                await place(b, e, r, 260);
+            b.hold('')
+        }
+        // ==========================================================================
+// Builder drawing: sketching svg doodles line by line
+// ==========================================================================
+// Draw an svg line by line, with the pointer holding the pen
+        const lines = g => kids(g, 'path').filter(p => getComputedStyle(p).display != 'none')
+            , clean = g => kids(g, 'path').forEach(p => {
+                p.style.strokeDasharray = p.style.strokeDashoffset = p.style.fillOpacity = p.style.opacity = ''
+            }
+            );
+        async function sketch(b, g, r) {
+            b.hold('✎');
+            const ps = lines(g);
+            ps.forEach(p => {
+                p.style.opacity = 0
+            }
+            );
+            see(g, 1);
+            for (const p of ps) {
+                const L = p.getTotalLength()
+                    , n = Math.max(5, L / 9 | 0)
+                    , at = d => {
+                        const q = p.getPointAtLength(d).matrixTransform(p.getScreenCTM());
+                        return [q.x, q.y]
+                    }
+                    ;
+                b.go(...at(0), 260, 20);
+                await nap(270, r);
+                p.style.strokeDasharray = L;
+                p.style.fillOpacity = 0;
+                p.style.opacity = 1;
+                for (let i = 1; i <= n; i++) {
+                    p.style.strokeDashoffset = L * (1 - i / n);
+                    b.go(...at(L * i / n), 45, 20);
+                    sfx.scratch();
+                    await nap(28, r)
+                }
+                p.style.fillOpacity = ''
+            }
+            clean(g);
+            b.hold('')
+        }
+        // The audio dock is revealed once, on the first visit to Home, and stays on every page
+        const dock = $('#audio-dock');
+        let spoken = still;
+        if (!still)
+            see(dock, 0);
+        async function speaker(b, r) {
+            if (spoken)
+                return;
+            const g = dock.querySelector('#music-btn svg')
+                , q = dock.getBoundingClientRect();
+            see(g, 0);
+            b.hold('+');
+            b.go(q.left + 24, q.top + 20, 700, 20);
+            await nap(710, r);
+            see(dock, 1);
+            dock.animate([{
+                scale: .2,
+                opacity: 0
+            }, {
+                scale: 1.1,
+                opacity: 1,
+                offset: .7
+            }, {
+                scale: 1
+            }], {
+                duration: 350
+            });
+            await nap(360, r);
+            await sketch(b, g, r);
+            spoken = true
+        }
+        function keepSpeaker() {
+            if (spoken)
+                return;
+            spoken = true;
+            const g = dock.querySelector('#music-btn svg');
+            clean(g);
+            see(g, 1);
+            see(dock, 1)
+        }
+        async function typeAll(list, crew, r) {
+            const q = [...list]
+                , step = Math.max(1, Math.ceil(q.reduce((n, e) => n + e.textContent.length, 0) / crew.length / 190));
+            await Promise.all(crew.map(async (b, i) => {
+                await nap(i * 250, r);
+                while (q.length)
+                    await type(b, q.shift(), r, step);
+                b.drop();
+                b.hold('')
+            }
+            ))
+        }
+
+        // ==========================================================================
+// Build plans: what each builder makes on each page
+// ==========================================================================
+const plans = {
+            async home(s, r) {
+                const f = s.querySelector('.frame');
+                const talk = speaker(tannhaus, r);
+                talk.catch(() => { }
+                );
+                await Promise.all([frame(jonas, f, r), nap(500, r).then(() => place(claudia, s.querySelector('.me'), r)).then(() => placeAll(kids(s, '.pills a'), claudia, r))]);
+                await typeAll(kids(f, TEXT), [jonas], r);
+                await talk
+            },
+            async about(s, r) {
+                const f = s.querySelector('.frame')
+                    , cap = s.querySelector('.cap');
+                await Promise.all([frame(jonas, f, r), type(tannhaus, s.querySelector('.quote'), r), place(claudia, s.querySelector('.full'), r).then(() => place(claudia, cap, r)).then(() => type(claudia, cap.firstChild, r)).then(() => sketch(claudia, s.querySelector('.smile'), r))]);
+                await typeAll(kids(f, TEXT), bots, r)
+            },
+            async work(s, r) {
+  const f = kids(s, '.board .frame');
+  await type(jonas, s.querySelector('h2'), r);
+  await Promise.all(bots.map(async (b, i) => {
+    for (let j = i; j < f.length; j += 3) {
+      await frame(b, f[j], r);
+      b.drop();
+      await sketch(b, f[j].querySelector('.doodle'), r);
+      for (const t of kids(f[j], TEXT)) await type(b, t, r, 2);
+    }
+    b.drop(); b.hold('');
+  }));
+},
+async hi(s, r) {
+                const f = s.querySelector('.frame');
+                await frame(jonas, f, r);
+                const t = kids(f, TEXT);
+                await Promise.all([typeAll(t.slice(0, -1), [jonas], r), placeAll(kids(f, '.mail>*'), claudia, r)]);
+                await type(tannhaus, t.at(-1), r);
+                tannhaus.hold('')
+            },
+            async ny2027(s, r) {
+                const clockCard = s.querySelector('#ny-clock-card')
+                    , wishCard = s.querySelector('#ny-wish');
+                await Promise.all([frame(jonas, clockCard, r), frame(claudia, wishCard, r)]);
+                await Promise.all([
+                    typeAll(kids(clockCard, TEXT), [jonas], r),
+                    typeAll(kids(wishCard, TEXT), [claudia], r),
+                    placeAll([...kids(clockCard, '.unit'), ...kids(wishCard, 'button')], tannhaus, r)
+                ])
+            }
+        };
+
+        function reset(s, on) {
+            [s, ...kids(s, '*')].forEach(e => e.getAnimations().forEach(a => a instanceof CSSTransition || a.cancel()));
+            kids(s, TEXT).forEach(e => {
+                closeText(e);
+                see(e, on)
+            }
+            );
+            kids(s, '.smile,.doodle').forEach(clean);
+            kids(s, PARTS).forEach(e => see(e, on));
+            bots.forEach(b => b.drop());
+        }
+        function park() {
+            const s = $('#' + view)
+                , q = kids(s, PARTS + ',.quote').map(e => e.getBoundingClientRect()).filter(e => e.width)
+                , l = Math.min(...q.map(e => e.left))
+                , r = Math.max(...q.map(e => e.right))
+                , y = Math.max(...q.map(e => e.bottom))
+                , W = innerWidth
+                , H = innerHeight;
+            bots.forEach((b, i) => {
+                b.drop();
+                b.hold('');
+                if (l > 120 && W - r > 110)
+                    b.go(...[[l - 112, H * .32], [r + 14, H * .42], [l - 118, H * .66]][i], 900);
+                else if (H - 90 - y > 75)
+                    b.go(W * [.08, .4, .68][i], y + 22, 900);
+                else
+                    b.el.style.opacity = 0
+            }
+            )
+        }
+        async function unmake(s, r) {
+            const made = kids(s, PARTS).filter(e => e.style.visibility == 'visible')
+                , big = made.filter(e => e.matches('.frame,.full,.me'));
+            if (!made.length)
+                return;
+            bots.forEach(b => {
+                b.drop();
+                b.hold('')
+            }
+            );
+            big.slice(0, 3).forEach((e, i) => {
+                const b = bots[i]
+                    , q = select(b, e);
+                b.hold('×');
+                b.go(q.right - 12, q.bottom - 12, 350)
+            }
+            );
+            await nap(370, r);
+            const ts = kids(s, TEXT).filter(e => e.style.visibility == 'visible').map(e => {
+                const had = e._t
+                    , t = openText(e);
+                if (!had)
+                    setText(t, t.len);
+                return [t, t.k]
+            }
+            );
+            for (let i = 9; i >= 0; i--) {
+                ts.forEach(([t, k]) => setText(t, k * i / 9 | 0));
+                await nap(35, r)
+            }
+            const o = {
+                duration: 380,
+                easing: ease,
+                fill: 'forwards'
+            };
+            big.forEach((e, i) => {
+                const b = bots[i]
+                    , q = e.getBoundingClientRect();
+                if (e.matches('.frame'))
+                    e.animate([{
+                        clipPath: 'inset(0 0 0 0 round 26px)'
+                    }, {
+                        clipPath: 'inset(0 100% 100% 0 round 26px)'
+                    }], o);
+                else
+                    e.animate([{
+                        scale: 1
+                    }, {
+                        scale: 0
+                    }], o);
+                if (b) {
+                    b.sel.animate([{}, {
+                        width: '0px',
+                        height: '0px'
+                    }], o);
+                    b.go(q.left, q.top, 380)
+                }
+            }
+            );
+            made.filter(e => !big.includes(e)).forEach(e => e.animate([{
+                scale: 1
+            }, {
+                scale: 0
+            }], o));
+            await nap(400, r)
+        }
+
+        // ==========================================================================
+// Page switching (navigation views)
+// ==========================================================================
+let wanted = '';
+        async function show(v) {
+            if (v == wanted)
+                return;
+            if (wanted)
+                keepSpeaker();
+            wanted = v;
+            const r = ++run;
+            document.querySelectorAll('nav a').forEach(a => {
+                const on = a.hash == '#' + v;
+                a.classList.toggle('on', on);
+                on ? a.setAttribute('aria-current', 'page') : a.removeAttribute('aria-current')
+            }
+            );
+            try {
+                const old = $('section.show');
+                if (old && !still)
+                    await unmake(old, r);
+                if (old)
+                    reset(old, 0);
+                view = v;
+                document.body.dataset.view = v;
+                const s = $('#' + v);
+                document.querySelectorAll('section').forEach(x => x.classList.toggle('show', x == s));
+                document.querySelectorAll('[data-v]').forEach(e => e.classList.toggle('is-hidden', e.dataset.v != v));
+                reset(s, still);
+                s.scrollTop = 0;
+                fit();
+                if (!still) {
+                    await nap(120, r);
+                    await plans[v](s, r)
+                }
+                if (v == 'ny2027')
+                    restoreGreeting();
+                park()
+            } catch (e) {
+                if (e != 'stop')
+                    throw e
+            }
+        }
+        document.querySelectorAll('nav a,.pills a').forEach(a => a.onclick = e => {
+            e.preventDefault();
+            const target = a.hash.slice(1);
+            if (target != wanted)
+                sfx.nav();
+            show(target)
+        }
+        );
+        let rz;
+        addEventListener('resize', () => {
+            size();
+            fit();
+            bots.forEach(b => b.sel.style.opacity = 0);
+            clearTimeout(rz);
+            rz = setTimeout(() => {
+                if (bots.every(b => !b.el.dataset.tool))
+                    park()
+            }
+                , 200)
+        }
+        );
+        // ==========================================================================
+// Snow physics: falling flakes and twinkling lights
+// ==========================================================================
+// Christmas: falling snow and a string of lights
+        // Near flakes are big and quick and seem close, far ones are small and slow. All of these fall behind the cards
+        const small = innerWidth <= 600;
+        for (let i = 0; i < (small ? 70 : 150); i++) {
+            const near = i % 5 < 2
+                , f = document.createElement('span')
+                , ball = i % 3
+                , z = near ? rnd(5, 11) : rnd(3, 7)
+                , t = near ? rnd(7, 12) : rnd(13, 24);
+            f.className = 'flake' + (ball ? ' ball' : '');
+            f.style.cssText = `left:${rnd(-8, 102)}%;${ball ? `width:${z}px;height:${z}px` : `font-size:${z * 2.6}px`};opacity:${near ? rnd(.75, 1) : rnd(.55, .9)};--dx:${rnd(-40, 130)}px;animation-duration:${t}s;animation-delay:${-rnd(0, t)}s`;
+            if (!ball)
+                f.textContent = pick(['❄', '❅', '❆']);
+            $('#xmas').append(f)
+        }
+        function lights() {
+            const n = Math.max(4, Math.round(innerWidth / 150))
+                , w = innerWidth / n
+                , cols = ['#ffc247','#ffdc7a','#f0a020','#ffd35c','#b8323f'];
+            let d = 'M0 4'
+                , b = ''
+                , k = 0;
+            for (let i = 0; i < n; i++) {
+                d += `Q${(i + .5) * w} 46 ${(i + 1) * w} 4`;
+                for (const t of [.2, .5, .8]) {
+                    const x = (i + t) * w
+                        , y = 4 + 84 * t * (1 - t);
+                    b += `<g class="bulb-${k % 4}"><circle cx="${x}" cy="${y + 10}" r="13" fill="${cols[k % 5]}" opacity=".22"/><path d="M${x} ${y + 2}c8 6 7 15 0 18-7-3-8-12 0-18z" fill="${cols[k % 5]}"/></g><path d="M${x - 3} ${y}h6v4h-6z" fill="#2f6b4c"/>`;
+                    k++
+                }
+            }
+            $('#lights').innerHTML = `<path class="wire" d="${d}"/>` + b
+        }
+        // ==========================================================================
+// Snow piling and the rolling snowball
+// ==========================================================================
+// Snow that lands on the cards, piles up, and gets rolled into a snowball. The visitor's pointer can brush it away.
+        {
+            const cv = $('#pile')
+                , g = cv.getContext('2d')
+                , N = 140
+                , piles = new Map()
+                , bits = [];
+            let W, H, last = 0, ball = null, wait = 2.5, mx = -99, my = -99, mvx = 0;
+            const flakes = Array.from({
+                length: 55
+            }, () => ({
+                x: Math.random(),
+                y: Math.random() * -1.2,
+                r: rnd(1.3, 3.4),
+                v: rnd(45, 95),
+                p: rnd(0, 6)
+            }));
+            const resize = () => {
+                const d = Math.min(2, devicePixelRatio || 1);
+                W = innerWidth;
+                H = innerHeight;
+                cv.width = W * d;
+                cv.height = H * d;
+                g.setTransform(d, 0, 0, d, 0, 0)
+            }
+                ;
+            const puff = (x, y, n, p = 60) => {
+                for (let i = 0; i < n && bits.length < 240; i++)
+                    bits.push({
+                        x,
+                        y,
+                        vx: rnd(-p, p),
+                        vy: rnd(-p * 1.6, -10),
+                        r: rnd(1, 3.4),
+                        t: rnd(.5, 1.1)
+                    })
+            }
+                ;
+            const busy = e => e.style.visibility != 'visible' || e.getAnimations().some(a => !(a instanceof CSSTransition));
+            // Where snow can lie: the flat top of each card, stopping at anything that sits on it
+            function tops() {
+                const out = []
+                    , sec = $('section.show');
+                if (!sec)
+                    return out;
+                const box = sec.getBoundingClientRect();
+                for (const e of sec.querySelectorAll('.frame,.full')) {
+                    let p = piles.get(e);
+                    if (!p)
+                        piles.set(e, p = {
+                            h: new Float32Array(N),
+                            e
+                        });
+                    if (busy(e)) {
+                        if (p.on) {
+                            p.on = false;
+                            for (let i = 0; i < N; i += 7)
+                                puff(p.x + p.w * i / N, p.y - 3, 2, 40);
+                            p.h.fill(0);
+                            if (ball && ball.p == p)
+                                ball = null
+                        }
+                        continue
+                    }
+                    const q = e.getBoundingClientRect()
+                        , me = e.matches('#home .frame') && $('#home .me')
+                        , sm = e.matches('.full') && $('.smile');
+                    let l = q.left + 16
+                        , r = q.right - 16;
+                    if (me)
+                        r = Math.min(r, me.getBoundingClientRect().left + 4);
+                    if (sm)
+                        l = Math.max(l, sm.getBoundingClientRect().right - 4);
+                    if (!p.on) {
+                        p.on = true;
+                        if (still)
+                            p.h.fill(11)
+                    }
+                    Object.assign(p, {
+                        x: l,
+                        w: r - l,
+                        y: q.top + 2,
+                        hide: q.top < (innerWidth <= 600 ? box.top : 0) - 2 || q.top > box.bottom
+                    });
+                    if (p.w > 40 && !p.hide)
+                        out.push(p)
+                }
+                return out
+            }
+            const at = (p, x) => {
+                const i = (x - p.x) / p.w * (N - 1);
+                return i < 0 || i > N - 1 ? 0 : p.h[Math.round(i)]
+            }
+                ;
+            const cap = i => 16 * Math.min(1, Math.sin(Math.PI * Math.min(.5, Math.min(i, N - 1 - i) / 16)) + .05);
+            function dump(p, x, amt, wide) {
+                const c = (x - p.x) / p.w * (N - 1)
+                    , k = wide / p.w * N;
+                for (let i = Math.max(0, c - k * 2 | 0); i < Math.min(N, c + k * 2); i++)
+                    p.h[i] = Math.max(0, Math.min(cap(i), p.h[i] + amt * Math.exp(-(((i - c) / k) ** 2))))
+            }
+            function drawSnow(ps) {
+                g.clearRect(0, 0, W, H);
+                const dark = document.body.classList.contains('dark');
+                for (const p of ps) {
+                    const X = i => p.x + p.w * i / (N - 1);
+                    g.beginPath();
+                    g.moveTo(X(0), p.y + 1);
+                    for (let i = 0; i < N; i++)
+                        g.lineTo(X(i), p.y - p.h[i]);
+                    for (let i = N - 1; i >= 0; i--)
+                        g.lineTo(X(i), p.y + Math.min(5, p.h[i] * .5) * (1 + .45 * Math.sin(i * .31) + .3 * Math.sin(i * .13 + 2)));
+                    g.closePath();
+                    g.fillStyle = dark ? '#e8eef7' : '#fff';
+                    g.fill();
+                    g.strokeStyle = dark ? '#9fb3d022' : '#8fb0cc88';
+                    g.lineWidth = 1.2;
+                    g.stroke()
+                }
+                g.fillStyle = dark ? '#eef3fb' : '#fff';
+                for (const f of flakes)
+                    if (f.y > 0) {
+                        g.globalAlpha = .9;
+                        g.beginPath();
+                        g.arc(f.x * W, f.y * H, f.r, 0, 7);
+                        g.fill()
+                    }
+                for (const b of bits) {
+                    g.globalAlpha = Math.min(1, b.t * 2);
+                    g.beginPath();
+                    g.arc(b.x, b.y, b.r, 0, 7);
+                    g.fill()
+                }
+                g.globalAlpha = 1;
+                if (ball) {
+                    const b = ball;
+                    g.save();
+                    g.translate(b.x, b.y);
+                    g.rotate(b.a);
+                    g.beginPath();
+                    for (let i = 0; i <= 24; i++) {
+                        const t = i / 24 * 6.2832
+                            , r = b.r * (1 + .035 * Math.sin(t * 3 + 1) + .02 * Math.sin(t * 5));
+                        g.lineTo(Math.cos(t) * r, Math.sin(t) * r)
+                    }
+                    g.fillStyle = dark ? '#f1f5fb' : '#fff';
+                    g.fill();
+                    g.strokeStyle = '#7f9dba';
+                    g.lineWidth = 1.4;
+                    g.stroke();
+                    g.strokeStyle = '#a9c0d6';
+                    g.lineCap = 'round';
+                    for (const [a, z] of [[.3, .55], [2.3, .5], [4.2, .6]]) {
+                        g.beginPath();
+                        g.arc(0, 0, b.r * z, a, a + .8);
+                        g.stroke()
+                    }
+                    g.restore()
+                }
+            }
+            function tick(t) {
+                const dt = Math.min(.05, (t - last) / 1000 || 0);
+                last = t;
+                const ps = tops();
+                for (const f of flakes) {
+                    const oy = f.y * H;
+                    f.y += f.v * dt / H;
+                    f.p += dt;
+                    f.x += Math.sin(f.p) * 12 * dt / W;
+                    const x = f.x * W
+                        , y = f.y * H;
+                    let hit = false;
+                    if (oy > 0)
+                        for (const p of ps) {
+                            if (x < p.x || x > p.x + p.w)
+                                continue;
+                            const top = p.y - at(p, x);
+                            if (oy <= top + 4 && y >= top) {
+                                dump(p, x, 2.6, 16);
+                                hit = true;
+                                break
+                            }
+                        }
+                    // Never fall across the words on a card
+                    if (!hit && y > 0)
+                        for (const p of ps) {
+                            const q = p.e.getBoundingClientRect();
+                            if (x > q.left && x < q.right && y > q.top + 3 && y < q.bottom) {
+                                hit = true;
+                                break
+                            }
+                        }
+                    if (hit || y > H + 8) {
+                        f.x = Math.random();
+                        f.y = -rnd(.02, .25)
+                    }
+                }
+                for (const p of ps) {
+                    const h = p.h;
+                    for (let i = 0; i < N; i++)
+                        if (h[i] < cap(i) * .75)
+                            h[i] += dt * .32 * (1 + .7 * Math.sin(i * .23 + 1));
+                    for (let i = 1; i < N - 1; i++)
+                        h[i] += (h[i - 1] + h[i + 1] - 2 * h[i]) * .06;
+                    h[0] = h[N - 1] = 0;
+                    // The visitor brushes snow off
+                    if (Math.abs(my - (p.y - 6)) < 20 && mx > p.x && mx < p.x + p.w && Math.abs(mvx) > 1) {
+                        if (at(p, mx) > 1.5) {
+                            puff(mx, p.y - at(p, mx), 3, 70);
+                            sfx.snowBrush()
+                        }
+                        dump(p, mx, -6, 13)
+                    }
+                }
+                if (!ball) {
+                    wait -= dt;
+                    if (wait < 0 && ps.length) {
+                        const p = ps.reduce((a, b) => b.w > a.w ? b : a);
+                        let sum = 0;
+                        p.h.forEach(v => sum += v);
+                        if (sum / N > 4.5)
+                            ball = {
+                                p,
+                                x: p.x + p.w * .08,
+                                y: p.y - 10,
+                                r: 4,
+                                v: 46,
+                                a: 0,
+                                vy: 0,
+                                on: true
+                            };
+                        else
+                            wait = .6
+                    }
+                } else {
+                    const b = ball
+                        , p = b.p;
+                    if (b.on && !ps.includes(p))
+                        ball = null;
+                    else if (b.on) {
+                        if (Math.hypot(mx - b.x, my - b.y) < b.r + 16 && Math.abs(mvx) > 1)
+                            b.v = Math.max(-240, Math.min(240, b.v + mvx * 5));
+                        const go = (b.v < 0 ? -1 : 1) * 46;
+                        b.v += (go - b.v) * dt * .9;
+                        b.x += b.v * dt;
+                        b.a += b.v * dt / b.r;
+                        const under = at(p, b.x);
+                        if (b.r < 20)
+                            b.r += under * Math.abs(b.v) * dt * .0042;
+                        dump(p, b.x - Math.sign(b.v) * b.r * .4, -Math.min(4, under * .62) * dt * 7, b.r * .7);
+                        b.y += ((p.y - at(p, b.x) * .5 - b.r + 1) - b.y) * Math.min(1, dt * 14);
+                        if (b.x > p.x + p.w - b.r - 3) {
+                            b.x = p.x + p.w - b.r - 3;
+                            b.v = -Math.abs(b.v) * .8
+                        }
+                        if (b.x < p.x - b.r * .4)
+                            Object.assign(b, {
+                                on: false,
+                                vy: -60,
+                                v: Math.min(b.v, -70)
+                            })
+                    } else {
+                        b.vy += 900 * dt;
+                        b.y += b.vy * dt;
+                        b.x += b.v * dt;
+                        b.a += b.v * dt / b.r;
+                        if (b.y > H - 46) {
+                            puff(b.x, H - 48, 34, 130);
+                            ball = null;
+                            wait = 4
+                        }
+                    }
+                }
+                for (let i = bits.length; i--;) {
+                    const b = bits[i];
+                    b.vy += 260 * dt;
+                    b.x += b.vx * dt;
+                    b.y += b.vy * dt;
+                    b.t -= dt;
+                    if (b.t < 0)
+                        bits.splice(i, 1)
+                }
+                mvx *= .7;
+                drawSnow(ps);
+                requestAnimationFrame(tick)
+            }
+            addEventListener('pointermove', e => {
+                mvx = e.clientX - mx;
+                if (Math.abs(mvx) > 90)
+                    mvx = 0;
+                mx = e.clientX;
+                my = e.clientY
+            }
+            );
+            // Click the snowball to burst it
+            addEventListener('pointerdown', e => {
+                if (ball && Math.hypot(e.clientX - ball.x, e.clientY - ball.y) < ball.r + 12) {
+                    puff(ball.x, ball.y, 40, 150);
+                    sfx.snowBurst();
+                    ball = null;
+                    wait = 4
+                }
+            }
+            );
+            resize();
+            addEventListener('resize', resize);
+            if (still)
+                setInterval(() => drawSnow(tops()), 400);
+            else
+                requestAnimationFrame(tick)
+        }
+        lights();
+        addEventListener('resize', lights);
+        size();
+        bots.forEach((b, i) => b.go(innerWidth * [.1, .8, .2][i], innerHeight * [.2, .2, .8][i], 0));
+        // ==========================================================================
+// Startup
+// ==========================================================================
+// The website always opens on Home
+        Promise.race([document.fonts.ready, new Promise(f => setTimeout(f, 1200))]).then(() => show('home'));
+
+// ==========================================================================
+// Audio / SFX Engine (Web Audio API — zero external audio files)
+// ==========================================================================
+const AudioEngine = (() => {
+    const MUSIC_KEY = 'winden-music-on'
+        , SFX_KEY = 'winden-sfx-on'
+        , readPref = (k, fallback) => {
+            try {
+                const v = localStorage.getItem(k);
+                return v === null ? fallback : v === 'true'
+            } catch {
+                return fallback
+            }
+        }
+        , savePref = (k, v) => {
+            try {
+                localStorage.setItem(k, String(v))
+            } catch { }
+        };
+
+    let musicOn = readPref(MUSIC_KEY, false)
+        , sfxOn = readPref(SFX_KEY, true)
+        , unlocked = false
+        , ac = null
+        , musicBus = null
+        , sfxBus = null
+        , noiseBuf = null
+        , musicTimer = null
+        , nextNote = 0
+        , step = 0;
+
+    const musicBtn = $('#music-btn')
+        , sfxBtn = $('#sfx-btn')
+        , midi = m => 440 * 2 ** ((m - 69) / 12)
+        , throttles = {};
+
+    function canRun(tag, ms) {
+        const now = performance.now();
+        if (now - (throttles[tag] || 0) < ms)
+            return false;
+        throttles[tag] = now;
+        return true
+    }
+
+    // Lazily create the AudioContext only after a real user gesture (autoplay-safe)
+    function ensure(fromGesture = false) {
+        if (fromGesture)
+            unlocked = true;
+        if (!unlocked)
+            return null;
+        if (!ac) {
+            const Ctx = window.AudioContext || window.webkitAudioContext;
+            if (!Ctx)
+                return null;
+            ac = new Ctx();
+            musicBus = ac.createGain();
+            musicBus.gain.value = 0.55;
+            musicBus.connect(ac.destination);
+
+            sfxBus = ac.createGain();
+            sfxBus.gain.value = 0.65;
+            sfxBus.connect(ac.destination);
+
+            // Reusable 1-second white noise buffer for snow, chalk, whoosh, and brush SFX
+            const len = ac.sampleRate;
+            noiseBuf = ac.createBuffer(1, len, ac.sampleRate);
+            const data = noiseBuf.getChannelData(0);
+            for (let i = 0; i < len; i++)
+                data[i] = Math.random() * 2 - 1
+        }
+        if (ac.state === 'suspended')
+            ac.resume().catch(() => { });
+        return ac
+    }
+
+    // --- Atmospheric Dark-inspired winter music-box loop ---
+    // 8-bar progression: warm minor mystery resolving into a bright Christmas major glow
+    const chords = [
+        [50, 57, 62, 65, 69, 76], // Dm9
+        [46, 53, 58, 62, 65, 69], // Bbmaj7
+        [41, 48, 53, 57, 60, 64], // Fmaj7
+        [45, 52, 57, 60, 64, 67], // Am7
+        [43, 50, 55, 58, 62, 65], // Gm7
+        [50, 57, 62, 65, 69, 72], // Dm7
+        [48, 55, 60, 62, 64, 67], // Cadd9
+        [50, 57, 62, 66, 69, 73]  // Dmaj7 (warm winter lift)
+    ];
+    const arpOrder = [2, 3, 4, 5, 4, 3, 5, 2];
+
+    function bellNote(m, t, dur, vol) {
+        const o1 = ac.createOscillator()
+            , o2 = ac.createOscillator()
+            , g = ac.createGain()
+            , g2 = ac.createGain();
+        o1.type = 'sine';
+        o2.type = 'triangle';
+        o1.frequency.setValueAtTime(midi(m), t);
+        o2.frequency.setValueAtTime(midi(m + 12), t);
+        g.gain.setValueAtTime(0.0001, t);
+        g.gain.linearRampToValueAtTime(vol, t + 0.012);
+        g.gain.exponentialRampToValueAtTime(0.0008, t + dur);
+        g2.gain.setValueAtTime(vol * 0.14, t);
+        g2.gain.exponentialRampToValueAtTime(0.0005, t + dur * 0.45);
+        o1.connect(g).connect(musicBus);
+        o2.connect(g2).connect(musicBus);
+        o1.start(t);
+        o2.start(t);
+        o1.stop(t + dur + 0.02);
+        o2.stop(t + dur * 0.5)
+    }
+
+    function padChord(notes, t, dur, vol) {
+        const filt = ac.createBiquadFilter();
+        filt.type = 'lowpass';
+        filt.frequency.setValueAtTime(520, t);
+        filt.connect(musicBus);
+        for (const m of notes) {
+            const o = ac.createOscillator()
+                , g = ac.createGain();
+            o.type = 'triangle';
+            o.frequency.setValueAtTime(midi(m), t);
+            g.gain.setValueAtTime(0.0001, t);
+            g.gain.linearRampToValueAtTime(vol, t + 0.85);
+            g.gain.exponentialRampToValueAtTime(0.0008, t + dur);
+            o.connect(g).connect(filt);
+            o.start(t);
+            o.stop(t + dur + 0.05)
+        }
+    }
+
+    function scheduleMusic() {
+        if (!ac || !musicOn)
+            return;
+        while (nextNote < ac.currentTime + 0.45) {
+            const bar = (step >> 3) % chords.length
+                , beat = step & 7
+                , ch = chords[bar];
+            // Soft low winter pad at the start of each bar
+            if (beat === 0)
+                padChord(ch.slice(0, 3), nextNote, 3.6, 0.042);
+            // Crystalline music-box arpeggio
+            const note = ch[arpOrder[beat]];
+            bellNote(note, nextNote, 1.9, beat === 0 ? 0.11 : 0.075);
+            // Sparse high starlight twinkle on bar accents
+            if (beat === 4 && (bar === 1 || bar === 3 || bar === 7))
+                bellNote(ch[5] + 12, nextNote + 0.02, 2.2, 0.032);
+            nextNote += 0.395;
+            step++
+        }
+    }
+
+    function startMusic() {
+        if (!ensure(false) || musicTimer)
+            return;
+        nextNote = ac.currentTime + 0.08;
+        scheduleMusic();
+        musicTimer = setInterval(scheduleMusic, 120)
+    }
+
+    function stopMusic() {
+        clearInterval(musicTimer);
+        musicTimer = null
+    }
+
+    // --- UI & Canvas SFX helpers ---
+    function tone(freq, dur, vol, type = 'sine', endFreq = null, delay = 0) {
+        if (!sfxOn || !ensure(false))
+            return;
+        const t = ac.currentTime + delay
+            , o = ac.createOscillator()
+            , g = ac.createGain();
+        o.type = type;
+        o.frequency.setValueAtTime(freq, t);
+        if (endFreq)
+            o.frequency.exponentialRampToValueAtTime(endFreq, t + dur);
+        g.gain.setValueAtTime(0.0001, t);
+        g.gain.linearRampToValueAtTime(vol, t + 0.008);
+        g.gain.exponentialRampToValueAtTime(0.0008, t + dur);
+        o.connect(g).connect(sfxBus);
+        o.start(t);
+        o.stop(t + dur + 0.02)
+    }
+
+    function noise(dur, vol, filterType, freq, q = 1, endFreq = null, delay = 0) {
+        if (!sfxOn || !ensure(false) || !noiseBuf)
+            return;
+        const t = ac.currentTime + delay
+            , src = ac.createBufferSource()
+            , filt = ac.createBiquadFilter()
+            , g = ac.createGain();
+        src.buffer = noiseBuf;
+        filt.type = filterType;
+        filt.frequency.setValueAtTime(freq, t);
+        if (endFreq)
+            filt.frequency.exponentialRampToValueAtTime(endFreq, t + dur);
+        filt.Q.value = q;
+        g.gain.setValueAtTime(0.0001, t);
+        g.gain.linearRampToValueAtTime(vol, t + 0.01);
+        g.gain.exponentialRampToValueAtTime(0.0008, t + dur);
+        src.connect(filt).connect(g).connect(sfxBus);
+        src.start(t, Math.random() * 0.3, dur + 0.02)
+    }
+
+    const sfx = {
+        // Tab navigation: soft whoosh + gentle wooden tick
+        nav() {
+            noise(0.14, 0.08, 'bandpass', 700, 1.2, 1600);
+            tone(520, 0.06, 0.06, 'triangle', 680, 0.02)
+        },
+        // Builder typing: cozy throttled mechanical key click
+        key() {
+            if (!canRun('key', 55))
+                return;
+            const f = 900 + Math.random() * 340;
+            tone(f, 0.025, 0.035, 'triangle', f * 0.55);
+            noise(0.018, 0.028, 'highpass', 2400)
+        },
+        // Builder sketching: soft chalk/pencil scratch
+        scratch() {
+            if (!canRun('scratch', 90))
+                return;
+            noise(0.065, 0.045, 'bandpass', 1700 + Math.random() * 500, 2.2)
+        },
+        // O / J / M / T badges: warm chime with slight pitch variation per character
+        badge(i = 0) {
+            const steps = [0, 2, 4, 7]
+                , base = midi(69 + steps[i % steps.length]);
+            tone(base, 0.38, 0.11, 'sine');
+            tone(base * 2, 0.22, 0.03, 'triangle', null, 0.02)
+        },
+        // Toolbar tap: crisp UI click
+        tap() {
+            tone(760, 0.045, 0.08, 'sine', 520)
+        },
+        // Clear button: soft downward swoosh
+        clear() {
+            noise(0.24, 0.12, 'bandpass', 1800, 0.9, 320);
+            tone(420, 0.18, 0.05, 'sine', 190)
+        },
+        // Moon dark/light toggle: deeper lantern switch click
+        theme(isDark) {
+            tone(isDark ? 340 : 250, 0.11, 0.12, 'triangle', isDark ? 190 : 390);
+            noise(0.03, 0.05, 'bandpass', 1200, 2)
+        },
+        // Sticker stamp / frame drop: playful bubble pop
+        pop() {
+            tone(280, 0.09, 0.13, 'sine', 660)
+        },
+        // Pen drawing: soft brush whisper
+        brush() {
+            if (!canRun('brush', 70))
+                return;
+            noise(0.06, 0.04, 'bandpass', 1100 + Math.random() * 300, 1.5)
+        },
+        // Snowball burst: crisp snow crunch + airy poof
+        snowBurst() {
+            noise(0.22, 0.22, 'bandpass', 1400, 0.8, 420);
+            noise(0.14, 0.14, 'highpass', 2600, 0.7, 900, 0.02);
+            tone(170, 0.09, 0.09, 'sine', 65)
+        },
+        // Brushing snow off cards: soft light snow crunch
+        snowBrush() {
+            if (!canRun('snowBrush', 110))
+                return;
+            noise(0.07, 0.05, 'highpass', 2200, 0.8, 1200)
+        },
+        // Copy email: clean double-chime confirmation ding
+        copy() {
+            tone(midi(81), 0.24, 0.1, 'sine');
+            tone(midi(88), 0.34, 0.11, 'sine', null, 0.09)
+        },
+        // 2027 Wish submit: celebratory rising shimmer chord
+        wish() {
+            [74, 78, 81, 85, 88, 93].forEach((m, i) => {
+                tone(midi(m), 0.75, 0.09, 'sine', null, i * 0.065);
+                tone(midi(m + 12), 0.4, 0.025, 'triangle', null, i * 0.065 + 0.015)
+            })
+        },
+        // Midnight 2027: Tannhaus clock tick-tock + golden chime reveal
+        midnight() {
+            tone(1100, 0.04, 0.11, 'triangle', 750, 0);
+            tone(820, 0.04, 0.11, 'triangle', 580, 0.32);
+            [62, 69, 74, 78, 81, 86].forEach((m, i) =>
+                tone(midi(m), 1.6, 0.1, 'sine', null, 0.6 + i * 0.08))
+        }
+    };
+
+    function syncUI() {
+        musicBtn.classList.toggle('on', musicOn);
+        musicBtn.setAttribute('aria-pressed', String(musicOn));
+        musicBtn.setAttribute('aria-label', musicOn ? 'Turn music off' : 'Turn music on');
+        musicBtn.querySelector('.slash').classList.toggle('is-hidden', musicOn);
+
+        sfxBtn.classList.toggle('on', sfxOn);
+        sfxBtn.setAttribute('aria-pressed', String(sfxOn));
+        sfxBtn.setAttribute('aria-label', sfxOn ? 'Turn sound effects off' : 'Turn sound effects on');
+        sfxBtn.querySelector('.wave').classList.toggle('is-hidden', !sfxOn);
+        sfxBtn.querySelector('.slash').classList.toggle('is-hidden', sfxOn)
+    }
+
+    musicBtn.onclick = () => {
+        ensure(true);
+        musicOn = !musicOn;
+        savePref(MUSIC_KEY, musicOn);
+        if (musicOn)
+            startMusic();
+        else
+            stopMusic();
+        syncUI();
+        sfx.tap()
+    };
+
+    sfxBtn.onclick = () => {
+        ensure(true);
+        sfxOn = !sfxOn;
+        savePref(SFX_KEY, sfxOn);
+        syncUI();
+        if (sfxOn)
+            sfx.tap()
+    };
+
+    // Unlock Web Audio cleanly on first user interaction; resume saved music if enabled
+    function unlock() {
+        ensure(true);
+        if (musicOn)
+            startMusic();
+        removeEventListener('pointerdown', unlock, true);
+        removeEventListener('keydown', unlock, true)
+    }
+    addEventListener('pointerdown', unlock, true);
+    addEventListener('keydown', unlock, true);
+
+    syncUI();
+    return sfx
+})();
+const sfx = AudioEngine;
+
+// ==========================================================================
+// 2027 tab: live countdown, wish form and greeting card
+// ==========================================================================
+const NY_TARGET = new Date(2027, 0, 1, 0, 0, 0)
+    , NY_KEY = 'winden-2027-wish'
+    , GOLD = ['#ffc247', '#ffdc7a', '#f0b429', '#ffe9a8'];
+const nyTitle = $('#ny-title')
+    , nyUnits = {};
+document.querySelectorAll('#ny-clock [data-unit]').forEach(b => nyUnits[b.dataset.unit] = b);
+let nyDone = false;
+
+// A gentle golden burst from a point, using the same glitter helper as the pointer
+function goldBurst(x, y, spread = 0, rounds = 8) {
+    let n = 0;
+    const puff = setInterval(() => {
+        gx = x + rnd(-spread, spread);
+        gy = y;
+        glitter(6, GOLD);
+        if (++n >= rounds)
+            clearInterval(puff)
+    }, 160)
+}
+const centerOf = el => {
+    const q = el.getBoundingClientRect();
+    return q.width ? [q.left + q.width / 2, q.top + q.height / 2, q.width / 2] : [innerWidth / 2, innerHeight * .3, innerWidth / 4]
+};
+
+function tickClock() {
+    const left = NY_TARGET - Date.now();
+    if (left <= 0) {
+        Object.values(nyUnits).forEach(b => b.textContent = '00');
+        // The heading may be mid-typing (builders), so wait for the next tick if so
+        if (!nyTitle._t && nyTitle.textContent != 'Happy New Year 2027 — Tick, tock.') {
+            nyTitle.textContent = 'Happy New Year 2027 — Tick, tock.';
+            document.body.classList.add('ny-done')
+        }
+        if (!nyDone) {
+            nyDone = true;
+            sfx.midnight();
+            const [x, y, s] = centerOf($('#ny-clock'));
+            goldBurst(x, y, s, 12)
+        }
+        return
+    }
+    const s = Math.floor(left / 1000);
+    const v = {
+        d: Math.floor(s / 86400),
+        h: Math.floor(s % 86400 / 3600),
+        m: Math.floor(s % 3600 / 60),
+        s: s % 60
+    };
+    for (const k in v)
+        nyUnits[k].textContent = String(v[k]).padStart(2, '0')
+}
+tickClock();
+setInterval(tickClock, 1000);
+
+// Saved wish (localStorage can be unavailable, e.g. private mode)
+const loadWish = () => {
+    try {
+        return JSON.parse(localStorage.getItem(NY_KEY))
+    } catch {
+        return null
+    }
+};
+function renderGreeting(w) {
+    const g = $('#ny-greeting');
+    g.querySelector('.greet-title').textContent = `See you in 2027, ${w.name}! ✨`;
+    g.querySelector('.greet-wish').textContent = `“${w.wish}”`;
+    g.classList.remove('is-hidden');
+    see(g, 1);
+    fit()
+}
+function restoreGreeting() {
+    const w = loadWish();
+    if (w)
+        renderGreeting(w)
+}
+{
+    const form = $('#wish-form')
+        , saved = loadWish();
+    if (saved) {
+        form.elements.name.value = saved.name;
+        form.elements.wish.value = saved.wish;
+        setVisitorName(saved.name)
+    }
+    form.addEventListener('submit', e => {
+        e.preventDefault();
+        const w = {
+            name: form.elements.name.value.trim().slice(0, 24),
+            wish: form.elements.wish.value.trim().slice(0, 80)
+        };
+        if (!w.name || !w.wish)
+            return;
+        try {
+            localStorage.setItem(NY_KEY, JSON.stringify(w))
+        } catch { }
+        setVisitorName(w.name);
+        renderGreeting(w);
+        sfx.wish();
+        const [x, y, s] = centerOf(form.querySelector('.send'));
+        goldBurst(x, y, s)
+    })
+}

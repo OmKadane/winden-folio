@@ -1,0 +1,2071 @@
+/* ==========================================================================
+   Winden Folio · Om Kadane
+   Contents (in cascade order):
+   1. Base, layout and components       (from the original page)
+   2. Christmas decorations             (snow, lights, tree, banner)
+   3. Builder cursors, toolbar, canvas  (drawing tools, stickers)
+   4. Day / night theme                 (body.xmas = day, body.xmas.dark = night)
+   5. Utilities extracted from inline styles
+   ========================================================================== */
+
+:root {
+    --bg: #f9f6ef;
+    --dot: #d8d3e4;
+    --ink: #2c2a2e;
+    --card: #fff;
+    --pink: #fbe3df;
+    --blue: #dcebf7;
+    --green: #e3f1dd;
+    --yellow: #fdf0c4;
+    --lilac: #e9e2fa;
+    --coral: #e8706a
+}
+
+body.dark {
+    --bg: #201e27;
+    --dot: #3b3848;
+    --ink: #f3eff8;
+    --card: #2c2936;
+    --pink: #4a3038;
+    --blue: #263a4d;
+    --green: #2b402f;
+    --yellow: #4a4126;
+    --lilac: #382f52
+}
+
+* {
+    box-sizing: border-box
+}
+
+html {
+    scroll-behavior: smooth
+}
+
+body {
+    margin: 0;
+    background: var(--bg) radial-gradient(var(--dot) 1.6px, transparent 1.8px) 0 0/28px 28px;
+    color: var(--ink);
+    font: 17px/1.6 "DM Sans", sans-serif;
+    position: relative;
+    overflow-x: hidden;
+    padding-bottom: 120px
+}
+
+h1,
+h2,
+h3 {
+    line-height: 1.15;
+    margin: 0 0 14px;
+    letter-spacing: -.02em
+}
+
+h1 {
+    font-size: clamp(32px, 6vw, 52px)
+}
+
+button,
+input,
+textarea {
+    font: inherit;
+    color: inherit
+}
+
+button {
+    cursor: pointer
+}
+
+@media (prefers-reduced-motion:reduce) {
+
+    *,
+    *::before,
+    *::after {
+        animation: none !important;
+        transition: none !important
+    }
+}
+
+nav {
+    position: fixed;
+    top: 12px;
+    left: 12px;
+    z-index: 30;
+    display: flex;
+    gap: 4px;
+    background: var(--card);
+    padding: 6px;
+    border-radius: 99px;
+    box-shadow: 0 8px 24px #0001
+}
+
+nav a {
+    padding: 6px 13px;
+    border-radius: 99px;
+    text-decoration: none;
+    color: var(--ink);
+    font-weight: 700;
+    font-size: 14px
+}
+
+nav a:nth-child(1) {
+    background: var(--yellow)
+}
+
+nav a:nth-child(2) {
+    background: var(--pink)
+}
+
+nav a:nth-child(3) {
+    background: var(--green)
+}
+
+nav a:nth-child(4) {
+    background: var(--blue)
+}
+
+nav a:nth-child(5) {
+    background: var(--lilac)
+}
+
+section {
+    max-width: 900px;
+    margin: 0 auto;
+    padding: 110px 20px 30px;
+    position: relative
+}
+
+.frame {
+    position: relative;
+    background: var(--card);
+    border-radius: 28px 24px 30px 22px;
+    padding: clamp(22px, 4vw, 44px);
+    box-shadow: 0 14px 40px #0000000d
+}
+
+.label {
+    position: absolute;
+    top: -26px;
+    left: 14px;
+    font-size: 13px;
+    font-weight: 700;
+    opacity: .45
+}
+
+.me {
+    border-radius: 50%;
+    background: url("assets/portrait.jpg") center 22%/cover;
+    border: 8px solid var(--yellow);
+    box-shadow: 0 10px 30px #0002;
+    aspect-ratio: 1
+}
+
+p {
+    margin: 0 0 14px
+}
+
+ul {
+    margin: 0 0 14px;
+    padding-left: 22px
+}
+
+.pill {
+    border: 0;
+    border-radius: 99px;
+    padding: 10px 22px;
+    font-weight: 700;
+    text-decoration: none;
+    color: var(--ink);
+    background: var(--pink);
+    display: inline-block
+}
+
+.pill:nth-child(2) {
+    background: var(--blue)
+}
+
+.pill:nth-child(3) {
+    background: var(--green)
+}
+
+.pill:hover {
+    transform: rotate(-2deg) scale(1.04)
+}
+
+#home .frame {
+    background: var(--pink)
+}
+
+html,
+body {
+    height: 100%;
+    overflow: hidden
+}
+
+body {
+    padding: 0;
+    min-height: 0
+}
+
+main {
+    position: fixed;
+    inset: 0
+}
+
+section {
+    display: none;
+    position: absolute;
+    left: 50%;
+    top: 50%;
+    max-width: none;
+    margin: 0;
+    padding: 30px 0 0;
+    transform-origin: center
+}
+
+section.show {
+    display: block
+}
+
+.full {
+    width: 100%;
+    aspect-ratio: 1;
+    border-radius: 36px;
+    background: url("assets/scene.jpg") center/cover;
+    border: 8px solid var(--card);
+    box-shadow: 0 12px 34px #0002
+}
+
+.two {
+    grid-template-columns: 420px 1fr;
+    align-items: center;
+    gap: 32px
+}
+
+#about .frame {
+    font-size: 14px;
+    line-height: 1.5;
+    padding: 28px 30px
+}
+
+#about h2 {
+    font-size: 22px
+}
+
+#about h3 {
+    font-size: 15px
+}
+
+#about p,
+#about ul {
+    margin-bottom: 9px
+}
+
+#home {
+    padding-top: 84px
+}
+
+.pills {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: center;
+    gap: 12px;
+    margin-top: 26px
+}
+
+.pills a {
+    min-height: 46px
+}
+
+.pills a:nth-child(2) {
+    background: var(--green)
+}
+
+.pills a:nth-child(3) {
+    background: var(--blue)
+}
+
+@media(max-width: 600px) {
+    .pills {
+        gap: 8px;
+        margin-top: 20px
+    }
+
+    .pills a {
+        padding: 10px 18px
+    }
+}
+
+#home .frame {
+    font-size: 20px;
+    line-height: 1.5;
+    padding: 40px 44px 44px
+}
+
+#home h1 {
+    font-size: 44px;
+    padding-right: 130px
+}
+
+#home p {
+    margin: 0
+}
+
+#home .me {
+    position: absolute;
+    float: none;
+    width: 150px;
+    top: 8px;
+    right: -34px;
+    margin: 0
+}
+
+@media(max-width: 600px) {
+    #home .frame {
+        font-size: 18px;
+        padding: 34px 24px 28px
+    }
+
+    #home h1 {
+        font-size: 34px;
+        padding-right: 80px
+    }
+
+    #home .me {
+        width: 120px;
+        right: 2px;
+        top: 4px
+    }
+}
+
+@media(max-width: 700px) {
+    .two {
+        grid-template-columns: 1fr
+    }
+
+    .photo {
+        width: 240px;
+        margin: auto
+    }
+
+    .hi {
+        grid-template-columns: 1fr
+    }
+}
+
+@media(max-width: 600px) {
+    section.show {
+        overflow-y: auto
+    }
+}
+
+nav a,
+#bar button,
+#tray button,
+#audio-dock button,
+.pill,
+.me,
+.full,
+.cap,
+.tile,
+.frame,
+section p,
+section li,
+section h1,
+section h2,
+section h3,
+.label {
+    transition: scale .2s cubic-bezier(.3, 1.8, .5, 1)
+}
+
+nav a:hover,
+#bar button:hover,
+#tray button:hover,
+#audio-dock button:hover,
+.pill:hover,
+.cap:hover,
+.label:hover {
+    scale: 1.18
+}
+
+.me:hover,
+.full:hover,
+.tile:hover {
+    scale: 1.06
+}
+
+.frame:hover {
+    scale: 1.008
+}
+
+section p:hover,
+section li:hover,
+section h1:hover,
+section h2:hover,
+section h3:hover {
+    scale: 1.035
+}
+
+nav a.on {
+    filter: saturate(1.9) brightness(.94)
+}
+
+body.dark nav a.on {
+    filter: saturate(1.3) brightness(1.5)
+}
+
+.glit {
+    position: fixed;
+    left: 0;
+    top: 0;
+    z-index: 25;
+    pointer-events: none;
+    line-height: 1
+}
+
+#crew {
+    position: fixed;
+    top: 12px;
+    right: 16px;
+    z-index: 31;
+    display: flex
+}
+
+#crew button {
+    position: relative;
+    width: 46px;
+    height: 46px;
+    margin-left: -9px;
+    padding: 0;
+    border-radius: 50%;
+    border: 3px solid var(--card);
+    outline: 2px solid var(--c);
+    outline-offset: -1px;
+    background: color-mix(in srgb, var(--c) 45%, #fff);
+    color: #2c2a2e;
+    font-weight: 700;
+    font-size: 17px;
+    box-shadow: 0 6px 16px #0001;
+    transition: translate .2s cubic-bezier(.3, 1.8, .5, 1)
+}
+
+#crew button:is(:hover, :focus-visible, .say) {
+    translate: 0 -3px;
+    z-index: 2;
+    background: var(--c)
+}
+
+#crew span {
+    position: absolute;
+    right: 0;
+    top: 54px;
+    padding: 5px 16px;
+    border-radius: 18px 4px 18px 18px;
+    background: var(--c);
+    font: 600 25px/1.2 Caveat, cursive;
+    white-space: nowrap;
+    box-shadow: 0 8px 20px #0002;
+    opacity: 0;
+    scale: .5;
+    transform-origin: 100% 0;
+    transition: .2s cubic-bezier(.3, 1.6, .5, 1);
+    pointer-events: none
+}
+
+#crew button:is(:hover, :focus-visible, .say) span {
+    opacity: 1;
+    scale: 1
+}
+
+@media(max-width: 600px) {
+    nav {
+        left: 8px
+    }
+
+    nav a {
+        padding: 6px 9px;
+        font-size: 13px
+    }
+
+    #crew {
+        right: 8px;
+        top: 14px
+    }
+
+    #crew button {
+        width: 34px;
+        height: 34px;
+        margin-left: -11px;
+        font-size: 14px;
+        border-width: 2px
+    }
+
+    #crew span {
+        top: 42px
+    }
+}
+
+@media(max-width: 380px) {
+    nav {
+        gap: 2px;
+        padding: 5px
+    }
+
+    nav a {
+        padding: 6px 8px
+    }
+}
+
+/* Christmas look: remove class="xmas" from the body and this block to take the decorations down */
+body.xmas {
+    --bg: #d6e7f3;
+    --dot: #ffffff;
+    --ink: #25303b;
+    --pink: #f8d2d2;
+    --green: #cde8d3;
+    --yellow: #fbe6a6;
+    --blue: #cfe3f8;
+    --lilac: #e7dcf6;
+    --coral: #c4303c
+}
+
+body.xmas.dark {
+    --bg: #12203c;
+    --dot: #33476f;
+    --ink: #f3f6fb;
+    --card: #22314f;
+    --pink: #642c3b;
+    --green: #23543f;
+    --yellow: #66511f;
+    --blue: #254a70;
+    --lilac: #41396e;
+    --coral: #ff8a8a
+}
+
+#xmas {
+    position: fixed;
+    inset: 0;
+    overflow: hidden;
+    pointer-events: none
+}
+
+.ball {
+    border-radius: 50%;
+    background: #fff;
+    box-shadow: 0 0 4px #7fa3c488
+}
+
+.flake {
+    position: absolute;
+    top: -24px;
+    color: #fff;
+    line-height: 1;
+    animation: fall linear infinite;
+    text-shadow: 0 0 3px #7fa3c455
+}
+
+@keyframes fall {
+    to {
+        transform: translate(var(--dx), calc(100vh + 50px)) rotate(300deg)
+    }
+}
+
+#lights {
+    position: absolute;
+    left: 0;
+    top: 0;
+    width: 100%;
+    height: 60px;
+    overflow: visible
+}
+
+#lights .wire {
+    fill: none;
+    stroke: #2f6b4c;
+    stroke-width: 3
+}
+
+#lights g {
+    animation: twinkle 1.8s ease-in-out infinite alternate
+}
+
+@keyframes twinkle {
+    from {
+        opacity: .4
+    }
+}
+
+#drift {
+    position: absolute;
+    left: 0;
+    bottom: 0;
+    width: 100%;
+    height: 110px
+}
+
+#drift path {
+    fill: #fff
+}
+
+body.dark #drift path {
+    fill: #3a4f7a
+}
+
+body.dark #drift path+path {
+    fill: #4a6191
+}
+
+#drift path {
+    opacity: .75
+}
+
+#drift path+path {
+    opacity: 1
+}
+
+#tree {
+    position: absolute;
+    left: 10px;
+    bottom: 18px;
+    width: 178px;
+    height: auto
+}
+
+#tree .b {
+    animation: twinkle 1.6s ease-in-out infinite alternate
+}
+
+#tree .b:nth-of-type(odd) {
+    animation-delay: .8s
+}
+
+#merry {
+    position: absolute;
+    left: 50%;
+    top: clamp(68px, 9vh, 96px);
+    translate: -50% 0;
+    rotate: -2deg;
+    font: 600 clamp(28px, 3.6vw, 48px)/1 Caveat, cursive;
+    color: var(--coral);
+    white-space: nowrap
+}
+
+.hat {
+    position: absolute;
+    width: 88%;
+    left: 2%;
+    top: -33%;
+    rotate: -8deg;
+    overflow: visible
+}
+
+.hat>*,
+.smile .red,
+.smile .wht {
+    stroke: #2c2a2e;
+    stroke-width: 3.5;
+    stroke-linejoin: round
+}
+
+.red {
+    fill: #d8404a
+}
+
+.wht {
+    fill: #fff
+}
+
+.smile .red {
+    fill: #d8404a
+}
+
+.smile .wht {
+    fill: #fff
+}
+
+#pile {
+    position: fixed;
+    left: 0;
+    top: 0;
+    width: 100%;
+    height: 100%;
+    z-index: 14;
+    pointer-events: none
+}
+
+.label {
+    top: -30px
+}
+
+.banner {
+    border: 11px solid transparent;
+    background: linear-gradient(#fdf3dc, #fdf3dc) padding-box, repeating-linear-gradient(45deg, #d8404a 0 14px, #fff 14px 28px) border-box !important;
+    color: #b92733 !important
+}
+
+#visitor span::before {
+    content: "🎁 "
+}
+
+@media(max-width: 1000px) {
+    #tree {
+        width: 120px;
+        bottom: 10px
+    }
+
+    #merry {
+    }
+
+}
+
+body:not([data-view=home]) #merry {
+    display: none
+}
+
+body.xmas #home {
+    overflow: visible
+}
+
+@media(max-width: 600px) {
+    #tree {
+        display: none
+    }
+
+    #lights {
+        top: 56px
+    }
+
+    .hat {
+        top: -34%
+    }
+}
+
+@media(max-height: 640px) {
+    #merry {
+        display: none
+    }
+}
+
+@media (prefers-reduced-motion:reduce) {
+    .flake {
+        display: none
+    }
+}
+
+.two {
+    display: grid;
+    grid-template-columns: 240px 1fr;
+    gap: 40px;
+    align-items: start
+}
+
+.two .me {
+    width: 100%
+}
+
+@media(max-width: 700px) {
+    .two {
+        grid-template-columns: 1fr
+    }
+
+    .two .me {
+        width: 220px;
+        margin: auto
+    }
+}
+
+.quote {
+    margin: 30px 0 0;
+    text-align: center;
+    font-size: 36px;
+    font-weight: 700;
+    line-height: 1.2;
+    letter-spacing: -.03em;
+    text-wrap: balance
+}
+
+.quote em {
+    font: 600 1.25em/1 Caveat, cursive;
+    color: var(--coral);
+    letter-spacing: 0;
+    padding: 0 .08em
+}
+
+@media(max-width: 600px) {
+    .quote {
+        font-size: 27px;
+        margin: 28px 0 76px
+    }
+}
+
+.photo {
+    position: relative
+}
+
+.smile {
+    position: absolute;
+    z-index: 2;
+    left: -30px;
+    top: -32px;
+    width: 96px;
+    height: 96px;
+    rotate: -12deg;
+    overflow: visible;
+    fill: none;
+    stroke: #2c2a2e;
+    stroke-width: 5.5;
+    stroke-linecap: round;
+    stroke-linejoin: round
+}
+
+.smile .fill {
+    fill: #fbdc7a
+}
+
+@media(max-width: 600px) {
+    .smile {
+        width: 76px;
+        height: 76px;
+        left: -26px;
+        top: -20px
+    }
+}
+
+.cap {
+    text-align: center;
+    background: var(--yellow);
+    border-radius: 99px;
+    margin: -14px auto 0;
+    position: relative;
+    width: max-content;
+    padding: 4px 18px;
+    font-weight: 700;
+    transform: rotate(-3deg)
+}
+
+#work h2 {
+    text-align: center;
+    font-size: 42px;
+    margin-bottom: 44px
+}
+
+.board {
+    position: relative;
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 26px
+}
+
+.board .frame {
+    height: 290px;
+    display: grid;
+    place-items: start center;
+    padding: 24px
+}
+
+.doodle {
+    width: auto;
+    height: 128px;
+    opacity: .55;
+    fill: none;
+    stroke: var(--ink);
+    stroke-width: 3;
+    stroke-linecap: round;
+    stroke-linejoin: round
+}
+
+.banner {
+    position: absolute;
+    left: -26px;
+    right: -26px;
+    bottom: 22px;
+    height: 116px;
+    display: grid;
+    place-items: center;
+    rotate: -4deg;
+    background: #fbdc7a;
+    color: #2c2a2e;
+    border-radius: 20px 26px 18px 24px;
+    box-shadow: 0 14px 34px #0003;
+    font: 600 72px/1 Caveat, cursive
+}
+
+@media(max-width: 600px) {
+    #work h2 {
+        font-size: 29px;
+        margin-bottom: 36px
+    }
+
+    .board {
+        grid-template-columns: minmax(0, 1fr);
+        gap: 18px
+    }
+
+    .board .frame {
+        height: 150px;
+        place-items: center
+    }
+
+    .doodle {
+        height: 100px
+    }
+
+    .banner {
+        left: 2px;
+        right: 2px;
+        bottom: auto;
+        top: 50%;
+        height: 88px;
+        margin-top: -44px;
+        font-size: 52px
+    }
+}
+
+#hi .frame {
+    padding: 40px 48px 34px
+}
+
+#hi h1 {
+    font-size: 48px;
+    margin-bottom: 8px
+}
+
+#hi p {
+    font-size: 19px;
+    line-height: 1.5;
+    margin-bottom: 8px
+}
+
+.frame .offer {
+    font: 600 36px/1.1 Caveat, cursive !important;
+    color: var(--coral)
+}
+
+#home .offer {
+    margin-top: 14px
+}
+
+#hi .offer {
+    margin: 0 0 8px
+}
+
+@media(max-width: 600px) {
+    .frame .offer {
+        font-size: 29px !important
+    }
+}
+
+.mail {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 12px;
+    margin: 24px 0 0
+}
+
+.mail a,
+.mail .pill,
+.mail .pill:nth-child(n),
+.mail button {
+    display: inline-flex;
+    align-items: center;
+    gap: 9px;
+    min-height: 50px;
+    padding: 10px 24px;
+    border: 0;
+    border-radius: 99px;
+    font-size: 18px;
+    font-weight: 700;
+    background: var(--yellow);
+    transition: scale .2s cubic-bezier(.3, 1.8, .5, 1)
+}
+
+.mail button {
+    background: var(--card)
+}
+
+.mail .pill:focus-visible,
+.mail button:focus-visible {
+    outline: 2px solid var(--coral);
+    outline-offset: 3px
+}
+
+.mail button:hover {
+    scale: 1.08
+}
+
+.mail svg {
+    width: 22px;
+    height: 22px;
+    fill: none;
+    stroke: currentColor;
+    stroke-width: 2;
+    stroke-linejoin: round
+}
+
+@media(max-width: 600px) {
+    #hi .frame {
+        padding: 36px 26px 30px
+    }
+
+    #hi h1 {
+        font-size: 42px
+    }
+
+    #hi p {
+        font-size: 18px
+    }
+}
+
+/* Day (default): bright snowy sky, frosted cards, misty pines */
+body.xmas {
+    --bg: #eef4f8;
+    --dot: #ffffffcc;
+    --ink: #1d2930;
+    --card: #ffffff;
+    --pink: #f9e1e3;
+    --blue: #dcebf5;
+    --green: #dcefe3;
+    --yellow: #fbefc9;
+    --lilac: #e8e3f6;
+    --coral: #b8323f;
+    --amber: #c47a08;
+    --edge: #1d293024;
+    --lift: #3a5a6e26;
+    background: linear-gradient(#eef4f8, #d9e8f0)
+}
+
+body.xmas nav,
+body.xmas #bar {
+    box-shadow: 0 8px 24px var(--lift);
+    border: 1px solid var(--edge)
+}
+
+body.xmas nav a,
+body.xmas #bar button,
+body.xmas .pill,
+body.xmas #copy,
+body.xmas #audio-dock button {
+    color: var(--ink)
+}
+
+body.xmas .frame {
+    border: 1px solid var(--edge);
+    box-shadow: 0 14px 36px var(--lift)
+}
+
+body.xmas #forest {
+    position: absolute;
+    left: 0;
+    bottom: 0;
+    width: 100%;
+    height: 75%;
+    opacity: .95
+}
+
+body.xmas #forest path:first-child {
+    fill: #b7ccd6
+}
+
+body.xmas #forest path+path {
+    fill: #8faab8
+}
+
+#fog {
+    position: absolute;
+    inset: 40% -30% 0;
+    background: radial-gradient(40% 30% at 30% 60%, #ffffffaa, transparent), radial-gradient(45% 25% at 70% 75%, #ffffff88, transparent);
+    animation: fog 22s ease-in-out infinite alternate
+}
+
+@keyframes fog {
+    to {
+        transform: translateX(14%)
+    }
+}
+
+body.xmas #drift {
+    filter: drop-shadow(0 -2px 3px #5f8aa355)
+}
+
+body.xmas #drift path,
+body.xmas #drift path+path {
+    fill: #fff
+}
+
+body.xmas .flake {
+    text-shadow: 0 0 2px #5f8aa3, 0 0 6px #7fa3c4aa
+}
+
+body.xmas #pile {
+    filter: drop-shadow(0 0 1.5px #5f8aa3)
+}
+
+
+body.xmas #merry {
+    color: var(--coral)
+}
+
+body.xmas .smile .fill {
+    fill: #c47a08
+}
+
+body.xmas .red {
+    fill: #b8323f
+}
+
+body.xmas #work .board .frame {
+    height: auto;
+    min-height: 230px;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    text-align: center;
+    padding: 18px
+}
+
+body.xmas #work .doodle {
+    height: 96px;
+    opacity: .9;
+    stroke: #c47a08
+}
+
+body.xmas #work h3 {
+    margin: 10px 0 4px
+}
+
+body.xmas #work p {
+    margin: 0;
+    font-size: 15px
+}
+
+body.xmas #work p.stack {
+    margin-top: 8px;
+    font-size: 12px;
+    font-weight: 700;
+    color: #c47a08
+}
+
+/* Night: foggy Winden forest */
+body.xmas.dark {
+    --bg: #05090c;
+    --dot: #ffffff0d;
+    --ink: #ece8da;
+    --card: #172a31;
+    --pink: #33232b;
+    --blue: #1b3342;
+    --green: #1c3830;
+    --yellow: #4a3c17;
+    --lilac: #2b2a45;
+    --coral: #ffc247;
+    --amber: #ffc247;
+    --edge: #ffc24733;
+    --lift: #0007;
+    background: linear-gradient(#071014, #14272e 60%, #29424a)
+}
+
+body.xmas.dark #forest {
+    opacity: .85
+}
+
+body.xmas.dark #forest path:first-child {
+    fill: #1b3037
+}
+
+body.xmas.dark #forest path+path {
+    fill: #0c191e
+}
+
+body.xmas.dark #fog {
+    background: radial-gradient(40% 30% at 30% 60%, #a9c4c933, transparent), radial-gradient(45% 25% at 70% 75%, #a9c4c92b, transparent)
+}
+
+body.xmas.dark #drift {
+    filter: none
+}
+
+body.xmas.dark #drift path,
+body.xmas.dark #drift path+path {
+    fill: #9fb7c0
+}
+
+body.xmas.dark .flake {
+    text-shadow: 0 0 3px #7fa3c455
+}
+
+body.xmas.dark #pile {
+    filter: none
+}
+
+body.xmas.dark .smile .fill {
+    fill: #ffc247
+}
+
+body.xmas.dark .red {
+    fill: #a4303f
+}
+
+body.xmas.dark #work .doodle {
+    opacity: .85;
+    stroke: #ffc247
+}
+
+body.xmas.dark #work p.stack {
+    color: #ffc247;
+    opacity: .8
+}
+
+#draw {
+    position: fixed;
+    left: 0;
+    top: 0;
+    z-index: 15;
+    pointer-events: none;
+    overflow: hidden
+}
+
+body.tooling #draw {
+    pointer-events: auto;
+    touch-action: none
+}
+
+#things {
+    position: fixed;
+    left: 0;
+    top: 0;
+    width: 0;
+    height: 0;
+    z-index: 16
+}
+
+.thing {
+    position: absolute;
+    transform: translate(-50%, -50%);
+    pointer-events: none;
+    animation: pop .35s ease-out
+}
+
+@keyframes pop {
+    from {
+        scale: .2;
+        opacity: 0
+    }
+}
+
+.typed {
+    pointer-events: auto;
+    font: 30px/1.2 Caveat, cursive;
+    min-width: 40px;
+    outline: 2px dashed transparent;
+    transform: translateY(-50%)
+}
+
+.typed:focus {
+    outline-color: var(--coral)
+}
+
+#bar {
+    position: fixed;
+    bottom: calc(14px + env(safe-area-inset-bottom));
+    left: 50%;
+    translate: -50% 0;
+    z-index: 40;
+    display: flex;
+    gap: 4px;
+    background: var(--pink);
+    padding: 8px;
+    border-radius: 99px;
+    box-shadow: 0 10px 30px #0002;
+    max-width: calc(100vw - 90px);
+    overflow-x: auto
+}
+
+#bar button {
+    border: 0;
+    background: none;
+    border-radius: 99px;
+    min-width: 42px;
+    height: 42px;
+    padding: 0 8px;
+    display: grid;
+    place-items: center;
+    flex: none;
+    font-weight: 700;
+    font-size: 14px
+}
+
+#bar button.on {
+    background: var(--card);
+    color: var(--coral)
+}
+
+#bar svg {
+    width: 23px;
+    height: 23px;
+    fill: none;
+    stroke: currentColor;
+    stroke-width: 2.2;
+    stroke-linecap: round;
+    stroke-linejoin: round
+}
+
+#tray {
+    position: fixed;
+    bottom: 82px;
+    left: 50%;
+    translate: -50% 0;
+    z-index: 40;
+    display: none;
+    flex-wrap: wrap;
+    justify-content: center;
+    gap: 4px;
+    background: var(--card);
+    padding: 8px;
+    border-radius: 28px;
+    box-shadow: 0 10px 30px #0002;
+    width: min(520px, 94vw)
+}
+
+#tray.open {
+    display: flex
+}
+
+#tray button {
+    border: 0;
+    background: none;
+    border-radius: 50%;
+    width: 44px;
+    height: 44px;
+    padding: 3px
+}
+
+#tray button.on {
+    background: var(--yellow)
+}
+
+#audio-dock {
+    position: fixed;
+    right: 14px;
+    bottom: calc(14px + env(safe-area-inset-bottom));
+    z-index: 41;
+    display: flex;
+    gap: 8px;
+    align-items: center
+}
+
+#audio-dock button {
+    width: 48px;
+    height: 48px;
+    padding: 10px;
+    background: var(--card);
+    color: var(--ink);
+    border: 1px solid var(--edge);
+    border-radius: 50%;
+    display: grid;
+    place-items: center;
+    box-shadow: 0 8px 22px var(--lift);
+    transition: scale .2s cubic-bezier(.3, 1.8, .5, 1), color .2s, border-color .2s
+}
+
+#audio-dock button.on {
+    color: var(--coral);
+    border-color: color-mix(in srgb, var(--coral) 55%, var(--edge))
+}
+
+#audio-dock svg {
+    width: 100%;
+    height: 100%;
+    fill: none;
+    stroke: currentColor;
+    stroke-width: 2.2;
+    stroke-linecap: round;
+    stroke-linejoin: round
+}
+
+#audio-dock .slash {
+    stroke: var(--coral)
+}
+
+@media(max-width: 700px) {
+    #audio-dock {
+        right: 12px;
+        bottom: calc(76px + env(safe-area-inset-bottom));
+        gap: 6px
+    }
+
+    #audio-dock button {
+        width: 42px;
+        height: 42px;
+        padding: 8px;
+        box-shadow: 0 6px 18px #0002
+    }
+
+    #bar {
+        max-width: 96vw
+    }
+}
+
+.cur {
+    position: fixed;
+    left: 0;
+    top: 0;
+    z-index: 50;
+    pointer-events: none;
+    transition: transform 1.4s cubic-bezier(.4, 0, .2, 1)
+}
+
+.cur {
+    transition: transform .6s cubic-bezier(.4, 0, .2, 1), opacity .4s
+}
+
+.cur b {
+    position: absolute;
+    left: 30px;
+    top: 46px;
+    width: 26px;
+    height: 26px;
+    border-radius: 50%;
+    background: var(--card);
+    color: var(--coral);
+    display: none;
+    place-items: center;
+    font-size: 15px;
+    line-height: 1;
+    box-shadow: 0 3px 10px #0002
+}
+
+.cur[data-tool] b {
+    display: grid
+}
+
+.cur.idle {
+    animation: bob 2.4s ease-in-out infinite alternate
+}
+
+@keyframes bob {
+    to {
+        translate: 0 7px
+    }
+}
+
+.sel,
+.caret {
+    position: fixed;
+    z-index: 20;
+    pointer-events: none;
+    opacity: 0
+}
+
+.sel {
+    border: 2px dashed var(--c);
+    border-radius: 26px;
+    transition: opacity .2s
+}
+
+.sel i {
+    position: absolute;
+    width: 12px;
+    height: 12px;
+    border-radius: 50%;
+    background: var(--card);
+    border: 2px solid var(--c)
+}
+
+.sel i:nth-child(1) {
+    left: -7px;
+    top: -7px
+}
+
+.sel i:nth-child(2) {
+    right: -7px;
+    top: -7px
+}
+
+.sel i:nth-child(3) {
+    left: -7px;
+    bottom: -7px
+}
+
+.sel i:nth-child(4) {
+    right: -7px;
+    bottom: -7px
+}
+
+.caret {
+    width: 3px;
+    border-radius: 2px;
+    background: var(--c)
+}
+
+@media(max-width: 600px) {
+    .cur span {
+        font-size: 11px;
+        padding: 0 9px
+    }
+}
+
+.cur svg {
+    display: block;
+    width: 22px;
+    height: 22px
+}
+
+.cur span {
+    display: inline-block;
+    margin-left: 16px;
+    padding: 1px 12px;
+    border-radius: 99px;
+    font-size: 13px;
+    font-weight: 700;
+    color: #1d1b20;
+    background: var(--c);
+    white-space: nowrap
+}
+
+#visitor {
+    position: fixed;
+    transition: none;
+    display: none;
+    z-index: 60
+}
+
+body.mouse,
+body.mouse * {
+    cursor: none !important
+}
+
+body.mouse .typed,
+body.mouse input,
+body.mouse textarea {
+    cursor: text !important
+}
+
+
+/* ==========================================================================
+   5. Utilities extracted from inline styles
+   ========================================================================== */
+.is-hidden {
+    display: none !important;
+}
+
+/* Tinted cards */
+.frame.tint-pink {
+    background: var(--pink);
+}
+
+.frame.tint-green {
+    background: var(--green);
+}
+
+.frame.tint-yellow {
+    background: var(--yellow);
+}
+
+.frame.tint-blue {
+    background: var(--blue);
+}
+
+.frame.tint-lilac {
+    background: var(--lilac);
+}
+
+/* Top-right crew badges: only the badge colour differs */
+.crew-om {
+    --c: #f0b429;
+}
+
+.crew-jonas {
+    --c: #e8d35a;
+}
+
+.crew-martha {
+    --c: #d9606c;
+}
+
+.crew-tannhaus {
+    --c: #8fc3b8;
+}
+
+/* Frame tool: dashed sketch box dropped on the page */
+.sketch-frame {
+    width: 180px;
+    height: 120px;
+    border: 3px dashed #e8706a;
+    border-radius: 18px;
+}
+
+/* Text tool: typed note (position comes from JS as left/top) */
+.thing.typed {
+    transform: translateY(-50%);
+    animation: none;
+}
+
+/* String of lights: staggered twinkle */
+#lights g.bulb-0 {
+    animation-delay: 0s;
+}
+
+#lights g.bulb-1 {
+    animation-delay: -.45s;
+}
+
+#lights g.bulb-2 {
+    animation-delay: -.9s;
+}
+
+#lights g.bulb-3 {
+    animation-delay: -1.35s;
+}
+
+/* ==========================================================================
+   6. 2027 Tab: countdown clock, wish form & greeting card
+   ========================================================================== */
+.ny {
+    display: grid;
+    grid-template-columns: 1.15fr 1fr;
+    gap: clamp(16px, 2.8vw, 28px);
+    align-items: start;
+}
+
+#ny-clock-card {
+    text-align: center;
+    padding: clamp(24px, 3.5vw, 38px) clamp(18px, 3vw, 32px);
+}
+
+#ny-title {
+    font-size: clamp(26px, 3.8vw, 40px);
+    margin-bottom: 6px;
+}
+
+body.ny-done #ny-title {
+    color: var(--coral);
+}
+
+.clock {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: clamp(4px, 1.2vw, 10px);
+    margin: clamp(16px, 2.5vw, 26px) 0 clamp(14px, 2vw, 20px);
+}
+
+.clock .unit {
+    flex: 1 1 0;
+    min-width: 0;
+    max-width: 108px;
+    padding: clamp(10px, 1.8vw, 16px) clamp(4px, 1vw, 10px);
+    border-radius: 18px;
+    border: 1px solid var(--edge);
+    box-shadow: 0 8px 20px var(--lift);
+    text-align: center;
+    transition: scale .2s cubic-bezier(.3, 1.8, .5, 1);
+}
+
+.clock .unit:hover {
+    scale: 1.05;
+}
+
+.unit.tint-pink {
+    background: var(--pink);
+}
+
+.unit.tint-blue {
+    background: var(--blue);
+}
+
+.unit.tint-green {
+    background: var(--green);
+}
+
+.unit.tint-lilac {
+    background: var(--lilac);
+}
+
+.clock .unit b {
+    display: block;
+    font-size: clamp(22px, 4vw, 42px);
+    line-height: 1.05;
+    font-variant-numeric: tabular-nums;
+    color: var(--ink);
+}
+
+.clock .unit small {
+    display: block;
+    margin-top: 4px;
+    font-size: clamp(10px, 1.1vw, 12px);
+    font-weight: 700;
+    text-transform: uppercase;
+    letter-spacing: .08em;
+    opacity: .72;
+}
+
+.clock .sep {
+    font-style: normal;
+    font-weight: 700;
+    font-size: clamp(18px, 2.6vw, 30px);
+    color: var(--coral);
+    opacity: .85;
+    margin-top: -14px;
+    flex: none;
+}
+
+.ny-note {
+    margin: 0;
+    font-size: clamp(13px, 1.5vw, 15px);
+    opacity: .78;
+}
+
+.ny-side {
+    display: flex;
+    flex-direction: column;
+    gap: 16px;
+}
+
+#ny-wish {
+    padding: clamp(20px, 3vw, 28px);
+}
+
+#ny-wish h3 {
+    font-size: clamp(18px, 2.2vw, 22px);
+    margin-bottom: 10px;
+}
+
+#wish-form {
+    display: flex;
+    flex-direction: column;
+    gap: 7px;
+}
+
+#wish-form label {
+    font-size: 13px;
+    font-weight: 700;
+    opacity: .82;
+    margin-top: 4px;
+}
+
+#wish-form input {
+    width: 100%;
+    min-height: 44px;
+    padding: 10px 14px;
+    border-radius: 14px;
+    border: 1.5px solid var(--edge);
+    background: var(--card);
+    color: var(--ink);
+    font-size: 15px;
+    outline: none;
+    transition: border-color .2s, box-shadow .2s;
+}
+
+#wish-form input::placeholder {
+    color: var(--ink);
+    opacity: .42;
+}
+
+#wish-form input:focus {
+    border-color: var(--coral);
+    box-shadow: 0 0 0 3px color-mix(in srgb, var(--coral) 24%, transparent);
+}
+
+#wish-form .send {
+    margin-top: 8px;
+    min-height: 46px;
+    padding: 10px 22px;
+    border: 0;
+    border-radius: 99px;
+    background: var(--coral);
+    color: #fff;
+    font-weight: 700;
+    font-size: 15px;
+    box-shadow: 0 6px 18px var(--lift);
+    transition: scale .2s cubic-bezier(.3, 1.8, .5, 1), filter .2s;
+}
+
+body.xmas.dark #wish-form .send {
+    color: #10191e;
+}
+
+#wish-form .send:hover {
+    scale: 1.04;
+    filter: brightness(1.06);
+}
+
+.greeting {
+    padding: clamp(16px, 2.5vw, 22px);
+    text-align: center;
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+}
+
+.greet-title {
+    font: 600 clamp(24px, 3vw, 30px)/1.15 Caveat, cursive;
+    color: var(--coral);
+}
+
+.greet-wish {
+    font-size: clamp(14px, 1.6vw, 16px);
+    font-weight: 500;
+    opacity: .9;
+    overflow-wrap: anywhere;
+}
+
+/* ==========================================================================
+   7. Cross-device responsiveness (desktop >1024, tablet 768–1024, mobile <=600/<=380)
+   ========================================================================== */
+body {
+    font-size: clamp(15px, 1.5vw, 17px);
+}
+
+nav a {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    white-space: nowrap;
+}
+
+.pills a {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+}
+
+.frame .offer {
+    font-size: clamp(24px, 3.8vw, 36px) !important;
+}
+
+#work h2 {
+    font-size: clamp(26px, 4.2vw, 42px);
+    margin-bottom: clamp(20px, 3.5vw, 40px);
+}
+
+.quote {
+    font-size: clamp(22px, 3.4vw, 36px);
+}
+
+#hi h1 {
+    font-size: clamp(32px, 4.8vw, 48px);
+}
+
+#hi p {
+    font-size: clamp(16px, 1.9vw, 19px);
+}
+
+body.xmas #merry {
+    top: clamp(68px, 9vh, 96px);
+    font-size: clamp(28px, 3.6vw, 48px);
+    text-shadow: 0 2px 12px color-mix(in srgb, var(--bg) 75%, transparent);
+}
+
+/* Tablet (768px – 1024px) */
+@media (max-width: 1024px) {
+    .two {
+        grid-template-columns: minmax(220px, 320px) 1fr;
+        gap: 24px;
+    }
+
+    .board {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+        gap: 18px;
+    }
+
+    .ny {
+        grid-template-columns: 1fr;
+    }
+}
+
+@media (max-width: 768px) {
+    .two {
+        grid-template-columns: 1fr;
+    }
+
+    .photo {
+        width: min(240px, 68vw);
+        margin: auto;
+    }
+
+    #hi .frame {
+        padding: clamp(24px, 4.5vw, 36px) clamp(18px, 4vw, 28px);
+    }
+
+    .mail a,
+    .mail button {
+        min-height: 44px;
+        padding: 9px 18px;
+        font-size: 16px;
+    }
+}
+
+/* Mobile (<= 600px) */
+@media (max-width: 600px) {
+    nav {
+        top: 8px;
+        left: 8px;
+        right: 8px;
+        max-width: calc(100vw - 16px);
+        justify-content: space-between;
+        gap: 4px;
+        padding: 5px;
+        overflow-x: auto;
+        scrollbar-width: none;
+    }
+
+    nav::-webkit-scrollbar {
+        display: none;
+    }
+
+    nav a {
+        flex: 1 1 0;
+        min-height: 40px;
+        padding: 6px 8px;
+        font-size: 13px;
+    }
+
+    #crew {
+        top: 66px;
+        right: 10px;
+    }
+
+    #crew button {
+        width: 40px;
+        height: 40px;
+        margin-left: -8px;
+        font-size: 15px;
+    }
+
+    #crew span {
+        top: 46px;
+        font-size: 21px;
+    }
+
+    #lights {
+        top: 58px;
+    }
+
+        body.xmas #merry {
+            top: 118px;
+            font-size: clamp(24px, 6.8vw, 32px);
+        }
+
+        section.show {
+            overflow-y: auto;
+            overflow-x: hidden;
+            padding: 20px 2px 24px;
+            -webkit-overflow-scrolling: touch;
+        }
+
+        #home {
+            padding-top: 68px;
+        }
+
+        #home .frame {
+            font-size: clamp(16px, 4.4vw, 18px);
+            padding: 28px 20px 24px;
+        }
+
+        #home h1 {
+            font-size: clamp(28px, 8vw, 34px);
+            padding-right: 92px;
+        }
+
+        #home .me {
+            width: 104px;
+            right: 6px;
+            top: 6px;
+            border-width: 6px;
+        }
+
+        .pills a {
+            min-height: 44px;
+            padding: 10px 16px;
+        }
+
+        #about .frame {
+            padding: 22px 18px;
+        }
+
+        .board {
+            grid-template-columns: minmax(0, 1fr);
+            gap: 16px;
+        }
+
+        body.xmas #work .board .frame {
+            min-height: 0;
+            padding: 16px;
+        }
+
+        #ny-clock-card {
+            padding: 24px 14px 20px;
+        }
+
+        #ny-wish {
+            padding: 20px 16px;
+        }
+
+        #bar {
+            max-width: calc(100vw - 16px);
+            padding: 6px;
+            gap: 2px;
+        }
+
+        #bar button {
+            min-width: 40px;
+            height: 40px;
+        }
+
+        #tray {
+            bottom: calc(76px + env(safe-area-inset-bottom));
+            width: calc(100vw - 20px);
+        }
+    }
+
+    /* Small phones (<= 380px) */
+    @media (max-width: 380px) {
+        nav {
+            gap: 2px;
+            padding: 4px;
+        }
+
+        nav a {
+            padding: 6px 5px;
+            font-size: 12px;
+        }
+
+        #bar {
+            padding: 5px;
+        }
+
+        #bar button {
+            min-width: 38px;
+            height: 40px;
+            padding: 0 5px;
+            font-size: 12px;
+        }
+
+        #crew button {
+            width: 36px;
+            height: 36px;
+            font-size: 13px;
+        }
+
+        .clock {
+            gap: 3px;
+        }
+
+        .clock .unit {
+            padding: 8px 3px;
+            border-radius: 14px;
+        }
+
+        .clock .unit b {
+            font-size: 20px;
+        }
+
+        .clock .sep {
+            font-size: 16px;
+        }
+
+        #home h1 {
+            padding-right: 78px;
+        }
+
+        #home .me {
+            width: 88px;
+        }
+    }
