@@ -1620,6 +1620,7 @@ function renderGreeting(w) {
     g.querySelector('.greet-wish').textContent = `“${w.wish}”`;
     g.classList.remove('is-hidden');
     see(g, 1);
+    kids(g, 'button').forEach(b => see(b, 1));
     fit()
 }
 function restoreGreeting() {
@@ -1627,6 +1628,143 @@ function restoreGreeting() {
     if (w)
         renderGreeting(w)
 }
+// Helper to trigger a client-side file download
+function downloadFile(href, filename) {
+    const a = document.createElement('a');
+    a.href = href;
+    a.download = filename;
+    document.body.append(a);
+    a.click();
+    a.remove()
+}
+function flashBtn(btn, label) {
+    const orig = btn.dataset.orig || (btn.dataset.orig = btn.textContent);
+    btn.textContent = label;
+    clearTimeout(btn._t);
+    btn._t = setTimeout(() => btn.textContent = orig, 2200)
+}
+// 1. Download a Jan 1, 2027 .ics Time Capsule reminder
+function downloadWishIcs(w) {
+    const esc = s => s.replace(/\\/g, '\\\\').replace(/;/g, '\\;').replace(/,/g, '\\,').replace(/\n/g, '\\n');
+    const ics = [
+        'BEGIN:VCALENDAR',
+        'VERSION:2.0',
+        'PRODID:-//Winden Christmas//OmWho//EN',
+        'BEGIN:VEVENT',
+        `UID:winden-2027-${Date.now()}@omwhocode.com`,
+        'DTSTART:20270101T000000',
+        'DTEND:20270101T003000',
+        `SUMMARY:${esc(`Your 2027 Wish from Winden (${w.name})`)}`,
+        `DESCRIPTION:${esc(`See you in 2027, ${w.name}!\\n\\nYour 2027 wish: "${w.wish}"\\n\\n— https://winden-christmas.omwhocode.com`)}`,
+        'BEGIN:VALARM',
+        'ACTION:DISPLAY',
+        'DESCRIPTION:Happy New Year 2027 — Tick, tock.',
+        'TRIGGER:PT0M',
+        'END:VALARM',
+        'END:VEVENT',
+        'END:VCALENDAR'
+    ].join('\r\n');
+    const url = URL.createObjectURL(new Blob([ics], { type: 'text/calendar;charset=utf-8' }));
+    downloadFile(url, 'winden-2027-wish.ics');
+    setTimeout(() => URL.revokeObjectURL(url), 1000)
+}
+// 2. Render & download a shareable Winden 2027 Wish Postcard PNG
+function downloadWishCard(w) {
+    const W = 1080, H = 620
+        , c = document.createElement('canvas');
+    c.width = W;
+    c.height = H;
+    const g = c.getContext('2d');
+    // Winden night sky gradient
+    const sky = g.createLinearGradient(0, 0, 0, H);
+    sky.addColorStop(0, '#050b0f');
+    sky.addColorStop(0.6, '#12252d');
+    sky.addColorStop(1, '#213a43');
+    g.fillStyle = sky;
+    g.fillRect(0, 0, W, H);
+    // Faint golden Triquetra rings
+    g.save();
+    g.translate(W / 2, H / 2);
+    g.strokeStyle = 'rgba(255, 194, 71, 0.14)';
+    g.lineWidth = 2;
+    [190, 150, 92].forEach(r => { g.beginPath(); g.arc(0, 0, r, 0, Math.PI * 2); g.stroke() });
+    g.restore();
+    // Subtle pine silhouettes along bottom
+    g.fillStyle = '#091419';
+    g.beginPath();
+    g.moveTo(0, H);
+    for (let x = 0; x <= W; x += 54) {
+        const peak = H - 70 - ((x * 37) % 75);
+        g.lineTo(x + 27, peak);
+        g.lineTo(x + 54, H - 18)
+    }
+    g.lineTo(W, H);
+    g.closePath();
+    g.fill();
+    // Gentle snowflakes
+    g.fillStyle = 'rgba(236, 232, 218, 0.45)';
+    for (let i = 0; i < 42; i++) {
+        const sx = (i * 97 + 41) % W
+            , sy = (i * 53 + 29) % (H - 90)
+            , sr = 1.5 + (i % 3);
+        g.beginPath();
+        g.arc(sx, sy, sr, 0, Math.PI * 2);
+        g.fill()
+    }
+    // Warm amber border
+    g.strokeStyle = 'rgba(255, 194, 71, 0.42)';
+    g.lineWidth = 3;
+    g.strokeRect(28, 28, W - 56, H - 56);
+    // Typography
+    g.textAlign = 'center';
+    g.fillStyle = 'rgba(236, 232, 218, 0.65)';
+    g.font = '700 18px "DM Sans", sans-serif';
+    g.fillText('WINDEN CHRISTMAS  ·  2027 TIME CAPSULE', W / 2, 112);
+
+    g.fillStyle = '#ffc247';
+    g.font = '600 58px "Caveat", cursive, serif';
+    g.fillText(`See you in 2027, ${w.name}!`, W / 2, 224);
+
+    // Word-wrap the wish cleanly across up to 3 lines
+    g.fillStyle = '#ece8da';
+    g.font = '500 32px "DM Sans", sans-serif';
+    const words = `“${w.wish}”`.split(/\s+/)
+        , lines = [];
+    let cur = '';
+    for (const word of words) {
+        const test = cur ? `${cur} ${word}` : word;
+        if (g.measureText(test).width > W - 180 && cur) {
+            lines.push(cur);
+            cur = word
+        } else {
+            cur = test
+        }
+    }
+    if (cur) lines.push(cur);
+    const startY = 310 - (lines.length - 1) * 22;
+    lines.slice(0, 4).forEach((ln, i) => g.fillText(ln, W / 2, startY + i * 48));
+
+    g.fillStyle = 'rgba(255, 194, 71, 0.85)';
+    g.font = '700 18px "DM Sans", sans-serif';
+    g.fillText('winden-christmas.omwhocode.com', W / 2, H - 62);
+
+    const slug = w.name.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '') || 'visitor';
+    downloadFile(c.toDataURL('image/png'), `winden-2027-wish-${slug}.png`)
+}
+$('#btn-ics')?.addEventListener('click', () => {
+    const w = loadWish();
+    if (!w) return;
+    downloadWishIcs(w);
+    sfx.copy();
+    flashBtn($('#btn-ics'), 'Reminder saved!')
+});
+$('#btn-card')?.addEventListener('click', () => {
+    const w = loadWish();
+    if (!w) return;
+    downloadWishCard(w);
+    sfx.pop();
+    flashBtn($('#btn-card'), 'Card saved!')
+});
 {
     const form = $('#wish-form')
         , saved = loadWish();

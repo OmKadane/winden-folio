@@ -11,7 +11,7 @@ The interactive portfolio of **Om Kadane**, a full-stack software engineer. It i
 - **Builder cursors & dynamic visitor tag** — Jonas, Claudia, and Tannhaus animate in to draw frames, sketch doodles, and type out every section, while your floating visitor cursor swaps its icon per section (`🎁` Home, `🔦` About, `💻` Work, `✉️` Say hi, `⏳` 2027)
 - **Interactive canvas toolbar** — drag/move, drop frames, type notes, freehand draw, stamp Christmas stickers, or clear the canvas
 - **Pure *Dark*-inspired Web Audio API soundscape** — separate **Music** (evolving minor-key Winden drone with cave wind, sub-bass pulse & distant bell harmonics) and **SFX** (time-portal whoosh, Tannhaus pocket-watch tick on the 2027 tab, cellar-switch theme toggle, analog key clicks, icy snow crunch) toggles saved in `localStorage` with zero external MP3 files
-- **Interactive 2027 tab** — live `DD : HH : MM : SS` New Year 2027 countdown, a wish form (updates your floating cursor name & saves to `localStorage`), personalized greeting card, and rising shimmer burst
+- **Interactive 2027 tab** — live `DD : HH : MM : SS` New Year 2027 countdown, a wish form (updates your floating cursor name & saves to `localStorage`), personalized greeting card with one-click **Jan 1, 2027 `.ics` calendar reminder** and **downloadable Winden Wish Card PNG**, plus a rising shimmer burst
 - **5 sections** — Home, About, Work (6 projects), Say hi (Email, Website, GitHub, LinkedIn, Twitter), and 2027
 
 ## Tech stack

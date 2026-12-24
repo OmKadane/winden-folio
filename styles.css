@@ -2161,6 +2161,32 @@ body.xmas.dark #wish-form .send {
     overflow-wrap: anywhere;
 }
 
+.greet-actions {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: center;
+    gap: 8px;
+    margin-top: 8px;
+}
+
+.greet-btn {
+    min-height: 40px;
+    padding: 7px 14px;
+    border: 1px solid var(--edge);
+    border-radius: 99px;
+    background: var(--card);
+    color: var(--ink);
+    font-size: 13px;
+    font-weight: 700;
+    box-shadow: 0 4px 12px var(--lift);
+    transition: scale .2s cubic-bezier(.3, 1.8, .5, 1), border-color .2s;
+}
+
+.greet-btn:hover {
+    scale: 1.05;
+    border-color: var(--coral);
+}
+
 /* ==========================================================================
    7. Cross-device responsiveness (desktop >1024, tablet 768–1024, mobile <=600/<=380)
    ========================================================================== */
